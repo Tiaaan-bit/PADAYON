@@ -7,7 +7,7 @@ use Illuminate\Support\Collection;
 
 interface TransactionRepositoryInterface
 {
-    public function getAll(?string $date = null, ?string $paymentMethod = null, ?string $amount = null): LengthAwarePaginator;
+    public function getAll(?string $date = null, ?string $paymentMethod = null, ?string $paymentType = null): LengthAwarePaginator;
 
     public function getAllForTotals(): Collection;
 

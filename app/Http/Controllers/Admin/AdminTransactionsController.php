@@ -14,7 +14,7 @@ class AdminTransactionsController extends Controller
 {
     public function transactions(Request $request, TransactionRepositoryInterface $transactions): View
     {
-        $transactionList = $transactions->getAll($request->input('date'), $request->input('payment_method'), $request->input('amount'));
+        $transactionList = $transactions->getAll($request->input('date'), $request->input('payment_method'), $request->input('payment_type'));
 
         $totalServicePrice = $transactions->getTotalServicePrice();
 

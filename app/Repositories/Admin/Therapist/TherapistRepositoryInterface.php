@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 interface TherapistRepositoryInterface
 {
-    public function getAll(?string $search = null, ?string $status = null, ?string $specialty = null): LengthAwarePaginator;
+    public function getAll(?string $name = null, ?string $status = null, ?string $specialty = null): LengthAwarePaginator;
 
     public function create(array $data): Therapists;
 

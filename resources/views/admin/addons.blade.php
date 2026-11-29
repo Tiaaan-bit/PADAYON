@@ -57,22 +57,29 @@
                 }
             }">
 
-                {{-- Page Header --}}
+
+
                 <div class="mb-6">
 
-                    <h2 class="text-xl font-bold text-gray-800">
-                        Manage Add Ons
-                    </h2>
 
                     <a href="{{ route('admin.services') }}"
                         class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                        Services
+                        Manage Services
                     </a>
 
                     <a href="{{ route('admin.addons') }}"
                         class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                        Add Ons
+                        Manage Add Ons
                     </a>
+
+                </div>
+
+                {{-- Page Header --}}
+                <div class="mb-6">
+
+                    <h1 class="text-2xl font-bold text-gray-800">
+                        Manage Add Ons
+                    </h1>
 
                 </div>
 
@@ -152,7 +159,7 @@
 
                             <input type="text" name="search" value="{{ request('search') }}"
                                 placeholder="Search by add-on name"
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
                         </div>
 
@@ -219,32 +226,32 @@
                                     <tr class="bg-gray-50 text-left">
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             ID
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Add On Name
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Duration
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Price
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Status
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Actions
                                         </th>
 
@@ -259,13 +266,14 @@
                                         <tr class="hover:bg-gray-50 transition">
 
                                             {{-- ID --}}
-                                            <td class="px-5 py-4 text-gray-600 whitespace-nowrap">
+                                            <td
+                                                class="px-5 py-4 text-gray-600 whitespace-nowrap border-b-2 border-[#849753]">
                                                 {{ $addOn->id }}
                                             </td>
 
 
                                             {{-- Name --}}
-                                            <td class="px-5 py-4">
+                                            <td class="px-5 py-4 border-b-2 border-[#849753]">
 
                                                 <p class="font-semibold text-gray-800 whitespace-nowrap">
                                                     {{ $addOn->name }}
@@ -275,7 +283,8 @@
 
 
                                             {{-- Duration --}}
-                                            <td class="px-5 py-4 text-gray-600 whitespace-nowrap">
+                                            <td
+                                                class="px-5 py-4 text-gray-600 whitespace-nowrap border-b-2 border-[#849753]">
 
                                                 {{ $addOn->duration_minutes }} Minutes
 
@@ -283,7 +292,8 @@
 
 
                                             {{-- Price --}}
-                                            <td class="px-5 py-4 text-gray-600 whitespace-nowrap">
+                                            <td
+                                                class="px-5 py-4 text-gray-600 whitespace-nowrap border-b-2 border-[#849753]">
 
                                                 ₱{{ number_format((float) $addOn->price, 2) }}
 
@@ -291,7 +301,7 @@
 
 
                                             {{-- Status --}}
-                                            <td class="px-5 py-4">
+                                            <td class="px-5 py-4 border-b-2 border-[#849753]">
 
                                                 @if ($addOn->status === 'active')
                                                     <span
@@ -317,7 +327,7 @@
 
 
                                             {{-- Actions --}}
-                                            <td class="px-5 py-4">
+                                            <td class="px-5 py-4 border-b-2 border-[#849753]">
 
                                                 <div class="flex items-center gap-2">
 

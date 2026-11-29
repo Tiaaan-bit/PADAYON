@@ -17,9 +17,9 @@
 
             <div class="mb-6">
 
-                <h2 class="text-xl font-bold text-gray-800">
+                <h1 class="text-2xl font-bold text-gray-800">
                     Manage Therapists
-                </h2>
+                </h1>
 
             </div>
 
@@ -27,37 +27,41 @@
             {{-- FILTER --}}
             {{-- ========================================================= --}}
 
+
             <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
 
                 <form method="GET" action="{{ route('staff.therapists') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
 
-                    {{-- Search --}}
+                    {{-- Therapist Name --}}
                     <div>
-
                         <label class="block text-sm font-medium text-gray-700 mb-1">
-                            Search Name
+                            Therapist Name
                         </label>
 
-                        <input type="text" name="search" value="{{ request('search') }}"
-                            placeholder="Search by therapist name"
-                            class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                        <select name="name" onchange="this.form.submit()"
+                            class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
+                            <option value="">All Therapists</option>
+
+                            @foreach ($names as $name)
+                                <option value="{{ $name }}" {{ request('name') === $name ? 'selected' : '' }}>
+                                    {{ $name }}
+                                </option>
+                            @endforeach
+
+                        </select>
                     </div>
-
 
                     {{-- Status --}}
                     <div>
-
                         <label class="block text-sm font-medium text-gray-700 mb-1">
                             Status
                         </label>
 
-                        <select name="status"
-                            class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                        <select name="status" onchange="this.form.submit()"
+                            class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
-                            <option value="">
-                                All Status
-                            </option>
+                            <option value="">All Status</option>
 
                             <option value="available" {{ request('status') === 'available' ? 'selected' : '' }}>
                                 Available
@@ -68,37 +72,35 @@
                             </option>
 
                         </select>
-
                     </div>
-
 
                     {{-- Specialty --}}
                     <div>
-
                         <label class="block text-sm font-medium text-gray-700 mb-1">
                             Specialty
                         </label>
 
-                        <input type="text" name="specialty" value="{{ request('specialty') }}"
-                            placeholder="Search by specialty"
-                            class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                        <select name="specialty" onchange="this.form.submit()"
+                            class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
+                            <option value="">All Specialties</option>
+
+                            @foreach ($specialties as $specialty)
+                                <option value="{{ $specialty }}"
+                                    {{ request('specialty') === $specialty ? 'selected' : '' }}>
+                                    {{ $specialty }}
+                                </option>
+                            @endforeach
+
+                        </select>
                     </div>
 
-
-                    {{-- Buttons --}}
-                    <div class="flex items-center gap-3">
-
-                        <button type="submit"
-                            class="rounded-lg bg-[#849753] px-6 py-2 text-white hover:bg-[#6F4E37] text-sm w-40">
-                            Filter
-                        </button>
-
+                    {{-- Reset --}}
+                    <div class="flex items-end">
                         <a href="{{ route('staff.therapists') }}"
-                            class="rounded-lg border border-gray-300 px-6 py-2 text-sm text-gray-700 hover:bg-gray-50 w-40 text-center">
+                            class="rounded-lg border border-gray-300 px-6 py-2 text-sm bg-[#849753]  hover:bg-[#6F4E37] text-white text-center w-full">
                             Reset
                         </a>
-
                     </div>
 
                 </form>
@@ -141,8 +143,8 @@
                                 <div class="relative h-60 bg-gray-100">
 
                                     @if ($therapist->image)
-                                        <img src="{{ asset('storage/' . $therapist->image) }}" alt="{{ $therapist->name }}"
-                                            class="w-full h-full object-cover">
+                                        <img src="{{ asset('storage/' . $therapist->image) }}"
+                                            alt="{{ $therapist->name }}" class="w-full h-full object-cover">
                                     @else
                                         <div class="w-full h-full flex items-center justify-center">
 

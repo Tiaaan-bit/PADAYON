@@ -30,29 +30,50 @@
         {{-- ====================================================== --}}
 
         <div class="mb-6">
-            <h2 class="text-lg sm:text-xl font-bold text-gray-800">
-                Payment Overview
-            </h2>
+
 
             <a href="{{ route('user.my-appointments') }}"
                 class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                Appointment Overview
+                My Appointments
             </a>
 
             <a href="{{ route('user.payment-history') }}"
                 class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                Payment Overview
+                My Payments
 
             </a>
+        </div>
+
+        <div class="mb-6">
+            <h2 class="text-lg sm:text-xl font-bold text-gray-800">
+                My Payments
+            </h2>
+
+
         </div>
 
         {{-- ====================================================== --}}
         {{-- FILTERS --}}
         {{-- ====================================================== --}}
+
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
 
             <form method="GET" action="{{ route('user.payment-history') }}"
                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+
+
+
+                {{-- SEARCH --}}
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Search
+                    </label>
+
+                    <input type="text" name="search" value="{{ request('search') }}"
+                        placeholder="Service, therapist, ID"
+                        oninput="clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => this.form.submit(), 500)"
+                        class="w-full rounded-lg border-2 border-[#849753] focus:border-[#849753] focus:ring-1 focus:ring-[#849753] outline-none">
+                </div>
 
                 {{-- DATE --}}
                 <div>
@@ -60,8 +81,8 @@
                         Date
                     </label>
 
-                    <input type="date" name="date" value="{{ request('date') }}"
-                        class="w-full rounded-lg border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
+                    <input type="date" name="date" value="{{ request('date') }}" onchange="this.form.submit()"
+                        class="w-full rounded-lg border-2 border-[#849753] focus:border-[#849753] focus:ring-[#849753]">
                 </div>
 
                 {{-- PAYMENT METHOD --}}
@@ -70,8 +91,9 @@
                         Payment Method
                     </label>
 
-                    <select name="payment_method"
-                        class="w-full rounded-lg border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
+                    <select name="payment_method" onchange="this.form.submit()"
+                        class="w-full rounded-lg border-2 border-[#849753] focus:border-[#849753] focus:ring-[#849753]">
+
                         <option value="">All Payment Methods</option>
 
                         <option value="branch" {{ request('payment_method') === 'branch' ? 'selected' : '' }}>
@@ -90,8 +112,9 @@
                         Payment Status
                     </label>
 
-                    <select name="payment_status"
-                        class="w-full rounded-lg border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
+                    <select name="payment_status" onchange="this.form.submit()"
+                        class="w-full rounded-lg border-2 border-[#849753] focus:border-[#849753] focus:ring-[#849753]">
+
                         <option value="">All Payment Status</option>
 
                         <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>
@@ -112,35 +135,19 @@
                     </select>
                 </div>
 
-                {{-- AMOUNT --}}
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
-                        Amount
-                    </label>
 
-                    <input type="number" name="amount" step="0.01" min="0" value="{{ request('amount') }}"
-                        placeholder="Enter amount"
-                        class="w-full rounded-lg border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
-                </div>
-
-                {{-- BUTTONS --}}
-                <div class="flex items-end gap-2">
-
-                    <button type="submit"
-                        class="flex-1 px-4 py-2.5 rounded-lg bg-[#849753] text-white font-medium hover:bg-[#718441] transition">
-                        Filter
-                    </button>
-
+                {{-- RESET --}}
+                <div class="flex items-end">
                     <a href="{{ route('user.payment-history') }}"
-                        class="px-4 py-2.5 rounded-lg bg-gray-100 text-gray-700 font-medium hover:bg-gray-200 transition">
+                        class="w-full text-center px-4 py-2.5 rounded-lg bg-[#849753]  hover:bg-[#6F4E37] text-white font-medium transition">
                         Reset
                     </a>
-
                 </div>
 
             </form>
 
         </div>
+
 
 
         {{-- ====================================================== --}}

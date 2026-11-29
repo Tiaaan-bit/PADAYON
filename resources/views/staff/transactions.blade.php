@@ -10,11 +10,9 @@
 
     <div class="p-4 sm:p-6">
 
-        {{-- PAGE HEADER --}}
+
         <div class="mb-6">
-            <h1 class="text-2xl font-bold text-[#2F2420]">
-                Manage Transactions
-            </h1>
+
 
             <a href="{{ route('staff.appointments') }}"
                 class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
@@ -27,7 +25,17 @@
             </a>
         </div>
 
+        {{-- PAGE HEADER --}}
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-[#2F2420]">
+                Manage Transactions
+            </h1>
+
+
+        </div>
+
         {{-- FILTERS --}}
+
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
 
             <form method="GET" action="{{ route('staff.transactions') }}"
@@ -39,8 +47,8 @@
                         Appointment Date
                     </label>
 
-                    <input type="date" name="date" value="{{ request('date') }}"
-                        class="w-full rounded-lg border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
+                    <input type="date" name="date" value="{{ request('date') }}" onchange="this.form.submit()"
+                        class="w-full rounded-lg border-2 border-[#849753] focus:border-[#849753] focus:ring-[#849753]">
                 </div>
 
                 {{-- PAYMENT METHOD --}}
@@ -49,8 +57,9 @@
                         Payment Method
                     </label>
 
-                    <select name="payment_method"
-                        class="w-full rounded-lg border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
+                    <select name="payment_method" onchange="this.form.submit()"
+                        class="w-full rounded-lg border-2 border-[#849753] focus:border-[#849753] focus:ring-[#849753]">
+
                         <option value="">All Payment Methods</option>
 
                         <option value="branch" {{ request('payment_method') === 'branch' ? 'selected' : '' }}>
@@ -63,39 +72,39 @@
                     </select>
                 </div>
 
-                {{-- AMOUNT --}}
+                {{-- PAYMENT TYPE --}}
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">
-                        Amount
+                        Payment Type
                     </label>
 
-                    <input type="number" name="amount" step="0.01" min="0" value="{{ request('amount') }}"
-                        placeholder="Enter amount"
-                        class="w-full rounded-lg border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
+                    <select name="payment_type" onchange="this.form.submit()"
+                        class="w-full rounded-lg border-2 border-[#849753] focus:border-[#849753] focus:ring-[#849753]">
+
+                        <option value="">All Payment Types</option>
+
+                        <option value="full" {{ request('payment_type') === 'full' ? 'selected' : '' }}>
+                            Full Payment
+                        </option>
+
+                        <option value="downpayment" {{ request('payment_type') === 'downpayment' ? 'selected' : '' }}>
+                            Down Payment
+                        </option>
+                    </select>
                 </div>
 
-                {{-- BUTTONS --}}
-                <div class="flex items-end gap-2">
-
-                    <button type="submit"
-                        class="rounded-lg bg-[#849753] px-6 py-2
-                            text-white hover:bg-[#6F4E37]
-                            text-sm w-40">
-                        Filter
-                    </button>
-
+                {{-- RESET --}}
+                <div class="flex items-end">
                     <a href="{{ route('staff.transactions') }}"
-                        class="rounded-lg border border-gray-300
-                            px-6 py-2 text-sm text-gray-700
-                            hover:bg-gray-50 w-40 text-center">
+                        class="rounded-lg border border-gray-300 px-6 py-2 text-sm bg-[#849753]  hover:bg-[#6F4E37] text-white text-center w-full">
                         Reset
                     </a>
-
                 </div>
 
             </form>
 
         </div>
+
 
         {{-- TRANSACTION TABLE --}}
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">

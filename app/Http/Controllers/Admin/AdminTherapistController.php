@@ -19,10 +19,13 @@ class AdminTherapistController extends Controller
 {
     public function index(Request $request, TherapistRepositoryInterface $therapists): View
     {
-        $therapistList = $therapists->getAll($request->input('search'), $request->input('status'), $request->input('specialty'));
+        $therapistList = $therapists->getAll($request->input('name'), $request->input('status'), $request->input('specialty'));
 
         return view('admin.therapist', [
             'therapists' => $therapistList,
+            'names' => Therapists::query()->select('name')->distinct()->orderBy('name')->pluck('name'),
+
+            'specialties' => Therapists::query()->whereNotNull('specialty')->where('specialty', '!=', '')->select('specialty')->distinct()->orderBy('specialty')->pluck('specialty'),
         ]);
     }
 
@@ -32,11 +35,28 @@ class AdminTherapistController extends Controller
 
         $feedback = $therapists->getFeedback($therapist);
 
+        $totalFeedback = $feedback->count();
+
+        $averageRating = $totalFeedback > 0 ? round($feedback->avg('rating'), 1) : 0;
+
+        $ratingDistribution = collect(range(1, 5))->mapWithKeys(
+            fn($rating) => [
+                $rating => $feedback->where('rating', $rating)->count(),
+            ],
+        );
+
         return response()->json([
             'therapist' => [
                 'id' => $therapist->id,
                 'name' => $therapist->name,
             ],
+
+            'overall' => [
+                'average_rating' => $averageRating,
+                'total_feedback' => $totalFeedback,
+                'rating_distribution' => $ratingDistribution,
+            ],
+
             'feedback' => $feedback
                 ->map(function ($item) {
                     return [

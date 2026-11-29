@@ -550,9 +550,6 @@
                                 <h2 class="text-lg font-bold text-[#2F2420]">
                                     Payment
                                 </h2>
-                                <p class="mt-1 text-sm text-gray-500">
-                                    Select your preferred payment method.
-                                </p>
                             </div>
 
                             {{-- PAYMENT METHOD --}}

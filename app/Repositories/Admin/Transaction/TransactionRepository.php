@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 
 class TransactionRepository implements TransactionRepositoryInterface
 {
-    public function getAll(?string $date = null, ?string $paymentMethod = null, ?string $amount = null): LengthAwarePaginator
+    public function getAll(?string $date = null, ?string $paymentMethod = null, ?string $paymentType = null): LengthAwarePaginator
     {
         $query = UsersAppointments::with(['user', 'walkInCustomer', 'service', 'therapist', 'addOn'])->latest();
 
@@ -20,8 +20,8 @@ class TransactionRepository implements TransactionRepositoryInterface
             $query->where('payment_method', $paymentMethod);
         }
 
-        if ($amount !== null && $amount !== '') {
-            $query->where('amount_paid', $amount);
+        if ($paymentType) {
+            $query->where('payment_type', $paymentType);
         }
 
         return $query->latest()->paginate(5)->withQueryString();

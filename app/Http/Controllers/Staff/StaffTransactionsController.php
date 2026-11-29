@@ -10,13 +10,11 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Gate;
 
-
 class StaffTransactionsController extends Controller
 {
     public function transactions(Request $request, StaffTransactionRepositoryInterface $transactions): View
     {
-        $transactionList = $transactions->getAll($request->input('date'), $request->input('payment_method'), $request->input('amount'));
-
+        $transactionList = $transactions->getAll($request->input('date'), $request->input('payment_method'), $request->input('payment_type'));
 
         return view('staff.transactions', [
             'transactions' => $transactionList,

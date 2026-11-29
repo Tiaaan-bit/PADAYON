@@ -26,22 +26,26 @@
         }
     }" @keydown.escape.window="closeAppointmentModal()">
 
-        {{-- PAGE HEADER --}}
         <div class="mb-6">
-            <h2 class="text-xl font-bold text-gray-800">
-                Appointment Overview
-            </h2>
+
             <a href="{{ route('user.my-appointments') }}"
                 class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                Appointment Overview
+                My Appointments
             </a>
 
             <a href="{{ route('user.payment-history') }}"
                 class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                Payment Overview
+                My Payments
 
             </a>
         </div>
+        {{-- PAGE HEADER --}}
+        <div class="mb-6">
+            <h2 class="text-xl font-bold text-gray-800">
+                My Appointments
+            </h2>
+        </div>
+
 
 
         {{-- FILTERS --}}
@@ -57,8 +61,21 @@
                     </label>
 
                     <input type="text" name="search" value="{{ request('search') }}"
-                        placeholder="Service, therapist, level, ID"
-                        class="w-full rounded-xl border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
+                        placeholder="Service, therapist, ID"
+                        oninput="clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => this.form.submit(), 500)"
+                        class="w-full rounded-xl border-2 border-[#849753] focus:border-[#849753] focus:ring-[#849753]">
+                </div>
+
+
+                {{-- APPOINTMENT DATE --}}
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Appointment Date
+                    </label>
+
+                    <input type="date" name="appointment_date" value="{{ request('appointment_date') }}"
+                        onchange="this.form.submit()"
+                        class="w-full rounded-xl border-2 border-[#849753] focus:border-[#849753] focus:ring-[#849753]">
                 </div>
 
                 {{-- STATUS --}}
@@ -67,11 +84,10 @@
                         Status
                     </label>
 
-                    <select name="status"
-                        class="w-full rounded-xl border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
-                        <option value="">
-                            All Appointment Status
-                        </option>
+                    <select name="status" onchange="this.form.submit()"
+                        class="w-full rounded-xl border-2 border-[#849753] focus:border-[#849753] focus:ring-[#849753]">
+
+                        <option value="">All Appointment Status</option>
 
                         <option value="{{ AppointmentStatus::PENDING->value }}" @selected(request('status') === AppointmentStatus::PENDING->value)>
                             {{ AppointmentStatus::PENDING->label() }}
@@ -92,36 +108,22 @@
                         <option value="{{ AppointmentStatus::NO_SHOW->value }}" @selected(request('status') === AppointmentStatus::NO_SHOW->value)>
                             {{ AppointmentStatus::NO_SHOW->label() }}
                         </option>
+
                         <option value="{{ AppointmentStatus::FAILED->value }}" @selected(request('status') === AppointmentStatus::FAILED->value)>
                             {{ AppointmentStatus::FAILED->label() }}
                         </option>
+
                     </select>
                 </div>
 
-                {{-- APPOINTMENT DATE --}}
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
-                        Appointment Date
-                    </label>
-
-                    <input type="date" name="appointment_date" value="{{ request('appointment_date') }}"
-                        class="w-full rounded-xl border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
-                </div>
-
-                {{-- BUTTONS --}}
-                <div class="flex items-center gap-3">
-
-                    <button type="submit"
-                        class="rounded-xl bg-[#849753] px-6 py-2 text-white font-medium hover:bg-[#6F4E37] transition w-40">
-                        Filter
-                    </button>
-
+                {{-- RESET --}}
+                <div class="flex items-end">
                     <a href="{{ route('user.my-appointments') }}"
-                        class="rounded-xl border border-gray-300 px-6 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 w-40 text-center">
+                        class="w-full text-center px-4 py-2.5 rounded-lg font-medium bg-[#849753]  hover:bg-[#6F4E37] text-white transition ">
                         Reset
                     </a>
-
                 </div>
+
 
             </div>
         </form>

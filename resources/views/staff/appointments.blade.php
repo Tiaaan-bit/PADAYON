@@ -12,15 +12,9 @@
 
         <div class="flex-1 p-4 sm:p-6">
 
-            {{-- ====================================================== --}}
-            {{-- PAGE HEADER --}}
-            {{-- ====================================================== --}}
-
             <div class="mb-6">
 
-                <h2 class="text-xl font-bold text-gray-800">
-                    Manage Appointments
-                </h2>
+
 
                 <a href="{{ route('staff.appointments') }}"
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
@@ -34,50 +28,52 @@
 
             </div>
 
+            {{-- ====================================================== --}}
+            {{-- PAGE HEADER --}}
+            {{-- ====================================================== --}}
+
+            <div class="mb-6">
+
+                <h2 class="text-xl font-bold text-gray-800">
+                    Manage Appointments
+                </h2>
+
+
+            </div>
+
 
 
             {{-- ====================================================== --}}
             {{-- FILTERS --}}
             {{-- ====================================================== --}}
 
-            <div class="bg-white rounded-2xl border border-gray-200
-                shadow-sm p-4 sm:p-5 mb-6">
+
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
 
                 <form method="GET" action="{{ route('staff.appointments') }}"
                     class="grid grid-cols-1 md:grid-cols-4 gap-4">
 
                     {{-- Appointment Date --}}
-
                     <div>
-
-                        <label class="block text-sm font-medium
-                            text-gray-700 mb-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
                             Appointment Date
                         </label>
 
                         <input type="date" name="appointment_date" value="{{ request('appointment_date') }}"
-                            class="w-full rounded-lg border-gray-300
-                            focus:border-indigo-500 focus:ring-indigo-500">
-
+                            onchange="this.form.submit()"
+                            class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
                     </div>
 
-
                     {{-- Status --}}
-
                     <div>
-
-                        <label class="block text-sm font-medium
-                            text-gray-700 mb-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
                             Status
                         </label>
 
-                        <select name="status"
-                            class="w-full rounded-lg border-gray-300
-                            focus:border-indigo-500 focus:ring-indigo-500">
+                        <select name="status" onchange="this.form.submit()"
+                            class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
-                            <option value="">
-                                All Status
-                            </option>
+                            <option value="">All Status</option>
 
                             <option value="{{ AppointmentStatus::PENDING->value }}"
                                 {{ request('status') === AppointmentStatus::PENDING->value ? 'selected' : '' }}>
@@ -105,26 +101,18 @@
                             </option>
 
                         </select>
-
                     </div>
 
-
                     {{-- Service --}}
-
                     <div>
-
-                        <label class="block text-sm font-medium
-                            text-gray-700 mb-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
                             Service
                         </label>
 
-                        <select name="service"
-                            class="w-full rounded-lg border-gray-300
-                            focus:border-indigo-500 focus:ring-indigo-500">
+                        <select name="service" onchange="this.form.submit()"
+                            class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
-                            <option value="">
-                                All Services
-                            </option>
+                            <option value="">All Services</option>
 
                             @foreach ($services as $service)
                                 <option value="{{ $service->id }}"
@@ -140,33 +128,20 @@
                             @endforeach
 
                         </select>
-
                     </div>
 
-
-                    {{-- Filter Buttons --}}
-
-                    <div class="flex items-center gap-3">
-
-                        <button type="submit"
-                            class="rounded-lg bg-[#849753] px-6 py-2
-                            text-white hover:bg-[#6F4E37]
-                            text-sm w-40">
-                            Filter
-                        </button>
-
+                    {{-- Reset --}}
+                    <div class="flex items-end">
                         <a href="{{ route('staff.appointments') }}"
-                            class="rounded-lg border border-gray-300
-                            px-6 py-2 text-sm text-gray-700
-                            hover:bg-gray-50 w-40 text-center">
+                            class="rounded-lg border border-gray-300 px-6 py-2 text-sm bg-[#849753]  hover:bg-[#6F4E37] text-white text-center w-full">
                             Reset
                         </a>
-
                     </div>
 
                 </form>
 
             </div>
+
 
 
             {{-- ====================================================== --}}

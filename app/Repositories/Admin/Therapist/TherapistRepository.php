@@ -9,15 +9,12 @@ use Illuminate\Database\Eloquent\Collection;
 
 class TherapistRepository implements TherapistRepositoryInterface
 {
-    public function getAll(
-        ?string $search = null,
-        ?string $status = null,
-        ?string $specialty = null
-    ): LengthAwarePaginator {
+    public function getAll(?string $name = null, ?string $status = null, ?string $specialty = null): LengthAwarePaginator
+    {
         $query = Therapists::query();
 
-        if ($search) {
-            $query->where('name', 'like', "%{$search}%");
+        if ($name) {
+            $query->where('name', $name);
         }
 
         if ($status) {
@@ -25,13 +22,10 @@ class TherapistRepository implements TherapistRepositoryInterface
         }
 
         if ($specialty) {
-            $query->where('specialty', 'like', "%{$specialty}%");
+            $query->where('specialty', $specialty);
         }
 
-        return $query
-            ->latest()
-            ->paginate(4)
-            ->withQueryString();
+        return $query->latest()->paginate(4)->withQueryString();
     }
 
     public function create(array $data): Therapists
@@ -53,10 +47,6 @@ class TherapistRepository implements TherapistRepositoryInterface
 
     public function getFeedback(Therapists $therapist): Collection
     {
-        return TherapistFeedback::query()
-            ->with('user:id,name')
-            ->where('therapist_id', $therapist->id)
-            ->latest()
-            ->get();
+        return TherapistFeedback::query()->with('user:id,name')->where('therapist_id', $therapist->id)->latest()->get();
     }
 }

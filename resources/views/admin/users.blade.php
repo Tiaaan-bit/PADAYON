@@ -12,20 +12,27 @@
         @keydown.escape.window="showEditModal ? closeEditModal() : closeModal()">
         <div class="flex-1 p-4 sm:p-6">
 
+
             {{-- Page Header --}}
             <div class="mb-6">
-                <h2 class="text-xl font-bold text-gray-800">
-                    Manage Customers
-                </h2>
+
                 <a href="{{ route('admin.users') }}"
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                    Customers
+                    Manage Customers
+
                 </a>
 
                 <a href="{{ route('admin.therapists') }}"
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                    Therapists
+                    Manage Therapists
                 </a>
+            </div>
+
+            {{-- Page Header --}}
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold text-gray-800">
+                    Manage Customers
+                </h1>
             </div>
 
             {{-- Statistics --}}
@@ -39,7 +46,7 @@
                             {{ $stats['total'] }}
                         </p>
                         <p class="text-xs text-gray-400 font-medium mt-0.5">
-                            Total Users
+                            Total Customers
                         </p>
                     </div>
                 </div>
@@ -85,32 +92,34 @@
 
             </div>
 
+
             {{-- Filters --}}
             <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
 
                 <form method="GET" action="{{ route('admin.users') }}" class="flex flex-wrap items-end gap-3">
 
                     {{-- Search --}}
-                    <div class="flex-1">
+                    <div class="w-full sm:w-96">
                         <label class="block text-sm font-medium text-gray-700 mb-1">
                             Search
                         </label>
 
                         <input type="text" name="search" value="{{ request('search') }}"
                             placeholder="Search by name, email, or phone"
-                            class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                            oninput="clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => this.form.submit(), 500)"
+                            class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
                     </div>
 
                     {{-- Status --}}
-                    <div class="w-full sm:w-48">
+                    <div class="w-full sm:w-80">
                         <label class="block text-sm font-medium text-gray-700 mb-1">
                             Status
                         </label>
 
-                        <select name="status"
-                            class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                        <select name="status" onchange="this.form.submit()"
+                            class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
-                            <option value="">All</option>
+                            <option value="">All Status</option>
 
                             <option value="{{ UserStatus::ACTIVE->value }}"
                                 {{ request('status') === UserStatus::ACTIVE->value ? 'selected' : '' }}>
@@ -126,33 +135,28 @@
                     </div>
 
                     {{-- Joined Date --}}
-                    <div class="w-full sm:w-52">
+                    <div class="w-full sm:w-72">
                         <label class="block text-sm font-medium text-gray-700 mb-1">
                             Joined Date
                         </label>
 
                         <input type="date" name="joined_date" value="{{ request('joined_date') }}"
-                            class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                            onchange="this.form.submit()"
+                            class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
                     </div>
 
-                    {{-- Buttons --}}
-                    <div class="flex gap-2">
-
-                        <button type="submit"
-                            class="rounded-lg bg-[#849753] px-4 py-2 text-white hover:bg-[#6F4E37] text-sm">
-                            Filter
-                        </button>
-
+                    {{-- Reset --}}
+                    <div class="w-full sm:w-80">
                         <a href="{{ route('admin.users') }}"
-                            class="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                            class="block w-full rounded-lg border border-gray-300 px-6 py-2 text-sm text-white hover:bg-[#6F4E37] bg-[#849753] text-center">
                             Reset
                         </a>
-
                     </div>
 
                 </form>
 
             </div>
+
 
             {{-- Users Table --}}
             <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
@@ -184,37 +188,37 @@
                                 <tr class="bg-gray-50 text-left">
 
                                     <th
-                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                         Customer
                                     </th>
 
                                     <th
-                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                         Phone
                                     </th>
 
                                     <th
-                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                         Status
                                     </th>
 
                                     <th
-                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                         Online
                                     </th>
 
                                     <th
-                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                         Last Seen
                                     </th>
 
                                     <th
-                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                         Joined
                                     </th>
 
                                     <th
-                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                        class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                         Actions
                                     </th>
 
@@ -228,7 +232,7 @@
                                     <tr @click="openCustomer('{{ route('admin.users.appointments', $user) }}')"
                                         class="hover:bg-[#849753]/5 transition cursor-pointer group">
                                         {{-- User --}}
-                                        <td class="px-5 py-4">
+                                        <td class="px-5 py-4 border-b-2 border-[#849753]">
 
                                             <div class="flex items-center gap-3">
 
@@ -255,12 +259,12 @@
 
                                         </td>
                                         {{-- Phone --}}
-                                        <td class="px-5 py-4 text-gray-600 whitespace-nowrap">
+                                        <td class="px-5 py-4 text-gray-600 whitespace-nowrap border-b-2 border-[#849753]">
                                             {{ $user->phone ?? '—' }}
                                         </td>
 
                                         {{-- Status --}}
-                                        <td class="px-5 py-4">
+                                        <td class="px-5 py-4 border-b-2 border-[#849753]">
 
                                             @if ($user->status === UserStatus::ACTIVE)
                                                 <span
@@ -285,7 +289,7 @@
                                         </td>
 
                                         {{-- Online --}}
-                                        <td class="px-5 py-4">
+                                        <td class="px-5 py-4 border-b-2 border-[#849753]">
 
                                             @if ($user->is_online)
                                                 <span
@@ -310,21 +314,23 @@
                                         </td>
 
                                         {{-- Last Seen --}}
-                                        <td class="px-5 py-4 text-gray-500 text-xs whitespace-nowrap">
+                                        <td
+                                            class="px-5 py-4 text-gray-500 text-xs whitespace-nowrap border-b-2 border-[#849753]">
 
                                             {{ $user->last_seen_at ? $user->last_seen_at->diffForHumans() : '—' }}
 
                                         </td>
 
                                         {{-- Joined --}}
-                                        <td class="px-5 py-4 text-gray-500 text-xs whitespace-nowrap">
+                                        <td
+                                            class="px-5 py-4 text-gray-500 text-xs whitespace-nowrap border-b-2 border-[#849753]">
 
                                             {{ $user->created_at->format('M d, Y') }}
 
                                         </td>
 
                                         {{-- Actions --}}
-                                        <td class="px-5 py-4" @click.stop>
+                                        <td class="px-5 py-4 border-b-2 border-[#849753]" @click.stop>
 
                                             <div class="flex items-center gap-2">
 

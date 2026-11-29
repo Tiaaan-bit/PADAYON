@@ -58,18 +58,29 @@
                         null;
                 },
             
+            
                 async openFeedbackModal(therapistId, therapistName) {
                     this.showFeedbackModal = true;
                     this.feedbackTherapistName = therapistName;
                     this.feedbackList = [];
+                    this.overallFeedback = {
+                        average_rating: 0,
+                        total_feedback: 0,
+                        rating_distribution: {
+                            1: 0,
+                            2: 0,
+                            3: 0,
+                            4: 0,
+                            5: 0,
+                        },
+                    };
+            
                     this.feedbackError = '';
                     this.feedbackLoading = true;
             
                     try {
                         const url = '{{ route('admin.therapist.feedback', ['therapist' => '__THERAPIST_ID__']) }}'
                             .replace('__THERAPIST_ID__', therapistId);
-            
-                        console.log('Loading therapist feedback:', url);
             
                         const response = await fetch(url, {
                             method: 'GET',
@@ -80,15 +91,6 @@
                         });
             
                         if (!response.ok) {
-                            const errorText = await response.text();
-            
-                            console.error('Feedback request failed:', {
-                                status: response.status,
-                                statusText: response.statusText,
-                                url: url,
-                                response: errorText,
-                            });
-            
                             throw new Error(
                                 `Unable to load feedback. Server returned ${response.status}.`
                             );
@@ -96,10 +98,20 @@
             
                         const data = await response.json();
             
-                        console.log('Feedback response:', data);
-            
                         this.feedbackTherapistName =
                             data.therapist?.name ?? therapistName;
+            
+                        this.overallFeedback = {
+                            average_rating: Number(data.overall?.average_rating ?? 0),
+                            total_feedback: Number(data.overall?.total_feedback ?? 0),
+                            rating_distribution: {
+                                1: Number(data.overall?.rating_distribution?.[1] ?? 0),
+                                2: Number(data.overall?.rating_distribution?.[2] ?? 0),
+                                3: Number(data.overall?.rating_distribution?.[3] ?? 0),
+                                4: Number(data.overall?.rating_distribution?.[4] ?? 0),
+                                5: Number(data.overall?.rating_distribution?.[5] ?? 0),
+                            },
+                        };
             
                         this.feedbackList = Array.isArray(data.feedback) ?
                             data.feedback : [];
@@ -109,41 +121,57 @@
             
                         this.feedbackError =
                             error.message || 'Unable to load feedback. Please try again.';
+            
                     } finally {
                         this.feedbackLoading = false;
                     }
                 },
             
+            
                 closeModals() {
                     this.showAddModal = false;
                     this.showEditModal = false;
                     this.showFeedbackModal = false;
+                },
+            
+                overallFeedback: {
+                    average_rating: 0,
+                    total_feedback: 0,
+                    rating_distribution: {
+                        1: 0,
+                        2: 0,
+                        3: 0,
+                        4: 0,
+                        5: 0,
+                    },
                 }
             }" @keydown.escape.window="closeModals()">
 
 
 
+                <div class="mb-6">
 
+
+                    <a href="{{ route('admin.users') }}"
+                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                        Manage Customers
+                    </a>
+
+                    <a href="{{ route('admin.therapists') }}"
+                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                        Manage Therapists
+                    </a>
+
+                </div>
                 {{-- ===================================================== --}}
                 {{-- PAGE HEADER --}}
                 {{-- ===================================================== --}}
 
                 <div class="mb-6">
 
-                    <h2 class="text-xl font-bold text-gray-800">
+                    <h1 class="text-2xl font-bold text-gray-800">
                         Manage Therapists
-                    </h2>
-
-                    <a href="{{ route('admin.users') }}"
-                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                        Customers
-                    </a>
-
-                    <a href="{{ route('admin.therapists') }}"
-                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                        Therapists
-                    </a>
-
+                    </h1>
                 </div>
 
 
@@ -232,103 +260,82 @@
                 {{-- FILTER --}}
                 {{-- ===================================================== --}}
 
+
                 <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
 
                     <form method="GET" action="{{ route('admin.therapists') }}"
                         class="grid grid-cols-1 md:grid-cols-4 gap-4">
 
-
-                        {{-- Search --}}
-
+                        {{-- Therapist Name --}}
                         <div>
-
                             <label class="block text-sm font-medium text-gray-700 mb-1">
-
-                                Search Name
-
+                                Therapist Name
                             </label>
 
-                            <input type="text" name="search" value="{{ request('search') }}"
-                                placeholder="Search by therapist name"
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                            <select name="name" onchange="this.form.submit()"
+                                class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
+                                <option value="">All Therapists</option>
+
+                                @foreach ($names as $name)
+                                    <option value="{{ $name }}" {{ request('name') === $name ? 'selected' : '' }}>
+                                        {{ $name }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
-
 
                         {{-- Status --}}
-
                         <div>
-
                             <label class="block text-sm font-medium text-gray-700 mb-1">
-
                                 Status
-
                             </label>
 
-                            <select name="status"
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                            <select name="status" onchange="this.form.submit()"
+                                class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
-                                <option value="">
-                                    All Status
-                                </option>
-
+                                <option value="">All Status</option>
                                 <option value="available" {{ request('status') === 'available' ? 'selected' : '' }}>
-
                                     Available
-
                                 </option>
-
                                 <option value="unavailable" {{ request('status') === 'unavailable' ? 'selected' : '' }}>
-
                                     Unavailable
-
                                 </option>
-
                             </select>
-
                         </div>
-
 
                         {{-- Specialty --}}
-
                         <div>
-
                             <label class="block text-sm font-medium text-gray-700 mb-1">
-
                                 Specialty
-
                             </label>
 
-                            <input type="text" name="specialty" value="{{ request('specialty') }}"
-                                placeholder="Search by specialty"
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                            <select name="specialty" onchange="this.form.submit()"
+                                class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
+                                <option value="">All Specialties</option>
+
+                                @foreach ($specialties as $specialty)
+                                    <option value="{{ $specialty }}"
+                                        {{ request('specialty') === $specialty ? 'selected' : '' }}>
+                                        {{ $specialty }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
 
-
-                        {{-- Buttons --}}
-
-                        <div class="flex items-center gap-3">
-
-                            <button type="submit"
-                                class="rounded-lg bg-[#849753] px-6 py-2 text-white hover:bg-[#6F4E37] text-sm w-40">
-
-                                Filter
-
-                            </button>
-
+                        {{-- Reset --}}
+                        <div class="flex items-end">
                             <a href="{{ route('admin.therapists') }}"
-                                class="rounded-lg border border-gray-300 px-6 py-2 text-sm text-gray-700 hover:bg-gray-50 w-40 text-center">
-
+                                class="rounded-lg border border-gray-300 px-6 py-2 text-sm text-white hover:bg-[#6F4E37] bg-[#849753] text-center w-full">
                                 Reset
-
                             </a>
-
                         </div>
 
                     </form>
 
                 </div>
+
 
 
                 {{-- ===================================================== --}}
@@ -1209,6 +1216,105 @@
                             </div>
                         </div>
 
+
+                        {{-- OVERALL FEEDBACK SUMMARY --}}
+                        <div x-show="!feedbackLoading && !feedbackError"
+                            class="px-6 py-5 bg-[#F8F6F2] border-b border-gray-100">
+
+                            <div class="grid grid-cols-2 gap-4 mb-5">
+
+                                {{-- Average Rating --}}
+                                <div class="bg-white rounded-xl border border-gray-200 p-4">
+
+                                    <p class="text-xs text-gray-500 font-medium">
+                                        Overall Rating
+                                    </p>
+
+                                    <div class="flex items-center gap-2 mt-2">
+
+                                        <span class="text-3xl font-bold text-gray-800"
+                                            x-text="Number(overallFeedback.average_rating).toFixed(1)">
+                                        </span>
+
+                                        <div>
+                                            <div class="flex text-yellow-400 text-sm">
+                                                <template x-for="star in 5" :key="star">
+                                                    <span
+                                                        :class="star <= Math.round(overallFeedback.average_rating) ?
+                                                            'text-yellow-400' :
+                                                            'text-gray-300'">
+                                                        ★
+                                                    </span>
+                                                </template>
+                                            </div>
+
+                                            <p class="text-xs text-gray-400">
+                                                out of 5
+                                            </p>
+                                        </div>
+
+                                    </div>
+                                </div>
+
+                                {{-- Total Feedback --}}
+                                <div class="bg-white rounded-xl border border-gray-200 p-4">
+
+                                    <p class="text-xs text-gray-500 font-medium">
+                                        Total Feedback
+                                    </p>
+
+                                    <p class="text-3xl font-bold text-gray-800 mt-2"
+                                        x-text="overallFeedback.total_feedback">
+                                    </p>
+
+                                    <p class="text-xs text-gray-400">
+                                        Client reviews
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            {{-- Rating Distribution --}}
+                            <div class="bg-white rounded-xl border border-gray-200 p-4">
+
+                                <h4 class="text-sm font-semibold text-gray-700 mb-4">
+                                    Rating Distribution
+                                </h4>
+
+                                <template x-for="star in [5, 4, 3, 2, 1]" :key="star">
+
+                                    <div class="flex items-center gap-3 mb-2">
+
+                                        <span class="text-xs font-medium text-gray-600 w-8" x-text="star + ' ★'">
+                                        </span>
+
+                                        <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+
+                                            <div class="h-full bg-[#849753] rounded-full transition-all duration-300"
+                                                :style="{
+                                                    width: (overallFeedback.total_feedback > 0 ?
+                                                        (overallFeedback.rating_distribution[star] /
+                                                            overallFeedback.total_feedback) * 100 :
+                                                        0) + '%'
+                                                }">
+                                            </div>
+
+                                        </div>
+
+                                        <span class="text-xs text-gray-500 w-7 text-right"
+                                            x-text="overallFeedback.rating_distribution[star]">
+                                        </span>
+
+                                    </div>
+
+                                </template>
+
+                            </div>
+
+                        </div>
+
+
                         {{-- Error --}}
                         <div x-show="!feedbackLoading && feedbackError" class="p-6">
 
@@ -1293,20 +1399,20 @@
 
                                                         <path
                                                             d="M9.049 2.927c.3-.921
-                                                                                                                        1.603-.921 1.902 0l1.07
-                                                                                                                        3.292a1 1 0 00.95.69h3.462
-                                                                                                                        c.969 0 1.371 1.24.588
-                                                                                                                        1.81l-2.8 2.034a1 1 0
-                                                                                                                        00-.364 1.118l1.07 3.292
-                                                                                                                        c.3.921-.755 1.688-1.538
-                                                                                                                        1.118l-2.8-2.034a1 1
-                                                                                                                        0 00-1.176 0l-2.8 2.034
-                                                                                                                        c-.783.57-1.838-.197-1.538
-                                                                                                                        -1.118l1.07-3.292a1 1
-                                                                                                                        0 00-.364-1.118L2.98
-                                                                                                                        8.72c-.783-.57-.38-1.81.588
-                                                                                                                        -1.81H7.03a1 1 0 00.95-.69
-                                                                                                                        l1.07-3.292z" />
+                                                                                                                                                                                                                                            1.603-.921 1.902 0l1.07
+                                                                                                                                                                                                                                            3.292a1 1 0 00.95.69h3.462
+                                                                                                                                                                                                                                            c.969 0 1.371 1.24.588
+                                                                                                                                                                                                                                            1.81l-2.8 2.034a1 1 0
+                                                                                                                                                                                                                                            00-.364 1.118l1.07 3.292
+                                                                                                                                                                                                                                            c.3.921-.755 1.688-1.538
+                                                                                                                                                                                                                                            1.118l-2.8-2.034a1 1
+                                                                                                                                                                                                                                            0 00-1.176 0l-2.8 2.034
+                                                                                                                                                                                                                                            c-.783.57-1.838-.197-1.538
+                                                                                                                                                                                                                                            -1.118l1.07-3.292a1 1
+                                                                                                                                                                                                                                            0 00-.364-1.118L2.98
+                                                                                                                                                                                                                                            8.72c-.783-.57-.38-1.81.588
+                                                                                                                                                                                                                                            -1.81H7.03a1 1 0 00.95-.69
+                                                                                                                                                                                                                                            l1.07-3.292z" />
 
                                                     </svg>
 

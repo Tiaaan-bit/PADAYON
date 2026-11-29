@@ -34,13 +34,6 @@
                         Create Text Announcement
                     </button>
 
-                    <button type="button" onclick="openImagePostModal()"
-                        class="inline-flex items-center gap-2 rounded-lg bg-[#849753]
-               px-5 py-3 font-semibold text-white transition
-               hover:bg-[#6F4E37]">
-                        <span class="text-xl">+</span>
-                        Post an Image
-                    </button>
                 </div>
 
 
@@ -472,10 +465,22 @@
                 </div>
 
 
+                <div class="mb-8 flex flex-wrap gap-3 mt-5">
+
+
+                    <button type="button" onclick="openImagePostModal()"
+                        class="inline-flex items-center gap-2 rounded-lg bg-[#849753]
+               px-5 py-3 font-semibold text-white transition
+               hover:bg-[#6F4E37]">
+                        <span class="text-xl">+</span>
+                        Post an Image
+                    </button>
+                </div>
+
                 {{-- ========================================= --}}
                 {{-- EXISTING IMAGE POSTS --}}
                 {{-- ========================================= --}}
-                <div class="mt-12">
+                <div class="mt-8">
                     <div class="mb-4">
                         <h2 class="text-2xl font-bold text-gray-800">
                             Existing Image Posts

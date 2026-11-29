@@ -63,23 +63,33 @@
             
             }">
 
-                {{-- Page Header --}}
                 <div class="mb-6 flex items-center justify-between">
 
                     <div>
-                        <h2 class="text-xl font-bold text-gray-800">
-                            Manage Services
-                        </h2>
+
 
                         <a href="{{ route('admin.services') }}"
                             class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                            Services
+                            Manage Services
                         </a>
 
                         <a href="{{ route('admin.addons') }}"
                             class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                            Add Ons
+                            Manage Add Ons
                         </a>
+                    </div>
+
+
+                </div>
+
+
+                {{-- Page Header --}}
+                <div class="mb-6 flex items-center justify-between">
+
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">
+                            Manage Services
+                        </h1>
                     </div>
 
 
@@ -337,7 +347,7 @@
 
                             <input type="text" name="search" value="{{ request('search') }}"
                                 placeholder="Search by service name, description, or duration"
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-lg border-2 border-[#849753] focus:border-indigo-500 focus:ring-indigo-500">
 
                         </div>
 
@@ -345,13 +355,13 @@
                         <div class="flex items-center gap-3">
 
                             <button type="submit"
-                                class="rounded-lg bg-[#849753] px-5 py-2 text-white hover:bg-[#6F4E37] text-sm w-32">
+                                class="rounded-lg bg-[#849753] px-6 py-2 text-white hover:bg-[#6F4E37] text-sm w-40">
                                 Filter
                             </button>
 
 
                             <a href="{{ route('admin.services') }}"
-                                class="rounded-lg border border-gray-300 px-5 py-2 text-sm text-gray-700 hover:bg-gray-50 w-32 text-center">
+                                class="rounded-lg border border-gray-300 px-6 py-2 text-sm text-gray-700 hover:bg-gray-50 w-40 text-center">
                                 Reset
                             </a>
 
@@ -406,37 +416,37 @@
                                     <tr class="bg-gray-50 text-left">
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             ID
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Service Name
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Description
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Duration
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Price
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Status
                                         </th>
 
                                         <th
-                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                                            class="px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap border-b-2 border-[#849753]">
                                             Actions
                                         </th>
 
@@ -450,12 +460,13 @@
                                     @foreach ($services as $service)
                                         <tr class="hover:bg-gray-50 transition">
 
-                                            <td class="px-5 py-4 text-gray-600 whitespace-nowrap">
+                                            <td
+                                                class="px-5 py-4 text-gray-600 whitespace-nowrap border-b-2 border-[#849753]">
                                                 {{ $service->id }}
                                             </td>
 
 
-                                            <td class="px-5 py-4">
+                                            <td class="px-5 py-4 border-b-2 border-[#849753]">
 
                                                 <p class="font-semibold text-gray-800 whitespace-nowrap">
                                                     {{ $service->name }}
@@ -464,22 +475,24 @@
                                             </td>
 
 
-                                            <td class="px-5 py-4 text-gray-600">
+                                            <td class="px-5 py-4 text-gray-600 border-b-2 border-[#849753]">
                                                 {{ $service->description }}
                                             </td>
 
 
-                                            <td class="px-5 py-4 text-gray-600 whitespace-nowrap">
+                                            <td
+                                                class="px-5 py-4 text-gray-600 whitespace-nowrap border-b-2 border-[#849753]">
                                                 {{ $service->duration_minutes }} Minutes
                                             </td>
 
 
-                                            <td class="px-5 py-4 text-gray-600 whitespace-nowrap">
+                                            <td
+                                                class="px-5 py-4 text-gray-600 whitespace-nowrap border-b-2 border-[#849753]">
                                                 ₱{{ number_format((float) $service->price, 2) }}
                                             </td>
 
 
-                                            <td class="px-5 py-4">
+                                            <td class="px-5 py-4 border-b-2 border-[#849753]">
 
                                                 @if ($service->status === 'active')
                                                     <span
@@ -505,7 +518,7 @@
 
 
                                             {{-- Actions --}}
-                                            <td class="px-5 py-4">
+                                            <td class="px-5 py-4 border-b-2 border-[#849753]">
 
                                                 <div class="flex items-center gap-2">
 
