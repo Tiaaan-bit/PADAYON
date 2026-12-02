@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Therapists extends Authenticatable
 {
@@ -67,5 +68,10 @@ class Therapists extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === 'available';
+    }
+
+    public function weeklyAssignments(): HasMany
+    {
+        return $this->hasMany(TherapistWeeklyAssignment::class, 'therapist_id');
     }
 }

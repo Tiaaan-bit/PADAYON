@@ -43,6 +43,8 @@ use App\Http\Controllers\User\UserController;
 use App\Http\Controllers\User\UserSearchController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schedule;
+use App\Http\Controllers\Admin\AdminTherapistWeeklyAssignmentController;
+
 
 Schedule::command('appointments:send-reminders')->everyMinute()->timezone('Asia/Manila')->withoutOverlapping();
 
@@ -98,6 +100,10 @@ Route::middleware('auth.user')
         Route::get('/appointments/create', [UserAppointmentController::class, 'create'])->name('appointments.create');
         Route::post('/appointments/store', [UserAppointmentController::class, 'store'])->name('appointments.store');
         Route::get('/appointments/available-slots', [UserAppointmentController::class, 'availableSlots'])->name('appointments.availableSlots');
+        Route::get(
+            '/appointments/available-therapists',
+            [UserAppointmentController::class, 'availableTherapists']
+        )->name('appointments.availableTherapists');
         Route::get('/appointments/{appointment}/payment/success', [UserAppointmentController::class, 'paymentSuccess'])->name('appointments.payment.success');
         Route::get('/appointments/{appointment}/payment/cancel', [UserAppointmentController::class, 'paymentCancel'])->name('appointments.payment.cancel');
         Route::post('/appointments/{appointment}/pay-again', [UserAppointmentController::class, 'payAgain'])->name('appointments.payment.retry');
@@ -107,6 +113,10 @@ Route::middleware('auth.user')
         Route::put('/my-appointments/{appointment}/cancel', [MyAppointmentController::class, 'cancel'])->name('my-appointments.cancel');
         Route::get('/my-appointments/{appointment}/reschedule', [MyAppointmentController::class, 'showReschedule'])->name('appointments.reschedule');
         Route::get('/my-appointments/{appointment}/reschedule/slots', [MyAppointmentController::class, 'availableRescheduleSlots'])->name('appointments.reschedule.slots');
+        Route::get(
+            '/appointments/{appointment}/available-reschedule-therapists',
+            [MyAppointmentController::class, 'availableRescheduleTherapists']
+        )->name('appointments.availableRescheduleTherapists');
         Route::put('/my-appointments/{appointment}/reschedule', [MyAppointmentController::class, 'reschedule'])->name('appointments.reschedule.update');
 
         //---User Payment History---//
@@ -185,6 +195,19 @@ Route::middleware('auth.admin')
         Route::put('/therapists/{therapist}', [AdminTherapistController::class, 'update'])->name('therapist.update');
         Route::delete('/therapists/{therapist}', [AdminTherapistController::class, 'destroy'])->name('therapist.destroy');
         Route::get('/therapists/{therapist}/feedback', [AdminTherapistController::class, 'feedback'])->name('therapist.feedback');
+
+        // Therapist Weekly Assignments
+        Route::get(
+            '/therapist-weekly-assignments',
+            [AdminTherapistWeeklyAssignmentController::class, 'index']
+        )->name('therapist-weekly-assignments.index');
+
+        Route::put(
+            '/therapist-weekly-assignments',
+            [AdminTherapistWeeklyAssignmentController::class, 'update']
+        )->name('therapist-weekly-assignments.update');
+
+
 
         //---Admin Appointment Controller---//
         Route::get('/appointments', [AdminAppointmentsController::class, 'index'])->name('appointments');

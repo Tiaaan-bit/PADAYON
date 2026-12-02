@@ -64,6 +64,7 @@
         @js($therapistsData),
         @js($addOnsData),
         @js(route('user.appointments.availableSlots')),
+        @js(route('user.appointments.availableTherapists')),
         @js(route('user.appointments.store')),
         @js($manilaToday)
     )" x-init="init()" x-cloak class="px-4 sm:px-6 lg:px-8 py-6">
@@ -443,90 +444,123 @@
                         </div>
 
 
+
+
+
                         {{-- ========================================================
-                    STEP 2
-                    ========================================================= --}}
+    STEP 2: DATE AND THERAPIST
+========================================================= --}}
 
                         <div x-show="step === 2">
 
                             <div class="mb-6">
-
                                 <h2 class="text-xl font-bold text-gray-800">
-                                    Choose your therapist
+                                    Choose your appointment date and therapist
                                 </h2>
-
                             </div>
 
+                            {{-- APPOINTMENT DATE --}}
+                            <div class="mb-6">
+                                <label class="block font-semibold text-gray-800 mb-2">
+                                    Appointment Date
+                                </label>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <input type="date" x-model="appointment_date" :min="today"
+                                    class="w-full rounded-xl border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
+                            </div>
 
-                                <template x-for="therapist in therapists" :key="therapist.id">
+                            {{-- LOADING THERAPISTS --}}
+                            <div x-show="loadingTherapists" class="py-10 text-center">
+                                <div
+                                    class="animate-spin w-8 h-8 border-4 border-gray-200 border-t-[#849753] rounded-full mx-auto">
+                                </div>
 
-                                    <label class="cursor-pointer">
+                                <p class="text-sm text-gray-500 mt-3">
+                                    Loading assigned therapists...
+                                </p>
+                            </div>
 
-                                        <input type="radio" :value="therapist.id" x-model="therapist_id"
-                                            class="peer sr-only">
+                            {{-- THERAPIST ERROR --}}
+                            <div x-show="therapistsError && !loadingTherapists" x-cloak
+                                class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                                <p class="text-sm font-medium text-amber-800" x-text="therapistsError"></p>
 
-                                        <div
-                                            class="border-2 border-gray-200
-                                               rounded-2xl overflow-hidden
-                                               bg-white
-                                               peer-checked:border-[#849753]
-                                               peer-checked:bg-[#849753]/5
-                                               transition
-                                               hover:border-[#849753]/50
-                                               hover:shadow-md">
+                                <button type="button" x-show="appointment_date" @click="loadTherapists()"
+                                    class="mt-2 text-sm font-semibold text-[#6F4E37] underline">
+                                    Try again
+                                </button>
+                            </div>
 
-                                            <div class="relative h-60 bg-gray-100">
+                            {{-- THERAPIST LIST --}}
+                            <div x-show="!loadingTherapists && therapists.length > 0" x-cloak>
+                                <h3 class="font-semibold text-gray-800 mb-3">
+                                    Assigned Therapists
+                                </h3>
 
-                                                <template x-if="therapist.image">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-                                                    <img :src="'/storage/' + therapist.image" :alt="therapist.name"
-                                                        loading="lazy" decoding="async"
-                                                        class="w-full h-full object-cover">
+                                    <template x-for="therapist in therapists" :key="therapist.id">
 
-                                                </template>
+                                        <label class="cursor-pointer">
 
-                                                <template x-if="!therapist.image">
+                                            <input type="radio" :value="therapist.id" x-model="therapist_id"
+                                                class="peer sr-only">
 
-                                                    <div class="w-full h-full flex items-center justify-center">
+                                            <div
+                                                class="border-2 border-gray-200 rounded-2xl overflow-hidden bg-white
+                        peer-checked:border-[#849753]
+                        peer-checked:bg-[#849753]/5
+                        transition hover:border-[#849753]/50 hover:shadow-md">
 
-                                                        <div
-                                                            class="w-20 h-20 rounded-full
-                                                               bg-[#849753]/10
-                                                               flex items-center justify-center">
+                                                <div class="relative h-60 bg-gray-100">
 
-                                                            <span class="text-2xl font-bold text-[#849753]"
-                                                                x-text="therapist.name?.charAt(0) || '?'"></span>
+                                                    <template x-if="therapist.image">
+                                                        <img :src="'/storage/' + therapist.image" :alt="therapist.name"
+                                                            loading="lazy" decoding="async"
+                                                            class="w-full h-full object-cover">
+                                                    </template>
 
+                                                    <template x-if="!therapist.image">
+                                                        <div class="w-full h-full flex items-center justify-center">
+                                                            <div
+                                                                class="w-20 h-20 rounded-full bg-[#849753]/10 flex items-center justify-center">
+                                                                <span class="text-2xl font-bold text-[#849753]"
+                                                                    x-text="therapist.name?.charAt(0) || '?'"></span>
+                                                            </div>
                                                         </div>
+                                                    </template>
 
-                                                    </div>
+                                                </div>
 
-                                                </template>
+                                                <div class="p-4 text-center">
+                                                    <h3 class="font-semibold text-gray-800" x-text="therapist.name"></h3>
 
-                                            </div>
-
-
-                                            <div class="p-4 text-center">
-
-                                                <h3 class="font-semibold text-gray-800" x-text="therapist.name"></h3>
-
-                                                <p class="text-xs text-green-600 mt-1">
-                                                    Available
-                                                </p>
+                                                    <p class="text-xs text-green-600 mt-1">
+                                                        Assigned for this week
+                                                    </p>
+                                                </div>
 
                                             </div>
 
-                                        </div>
+                                        </label>
 
-                                    </label>
+                                    </template>
 
-                                </template>
+                                </div>
+                            </div>
 
+                            {{-- DATE NOT SELECTED --}}
+                            <div x-show="!appointment_date && !loadingTherapists"
+                                class="py-10 text-center bg-gray-50 rounded-2xl">
+                                <div class="text-3xl mb-2">📅</div>
+
+                                <p class="text-gray-500">
+                                    Please select an appointment date to view assigned therapists.
+                                </p>
                             </div>
 
                         </div>
+
 
 
                         {{-- ========================================================
@@ -540,22 +574,6 @@
                                 <h2 class="text-xl font-bold text-gray-800">
                                     Choose your schedule
                                 </h2>
-
-                            </div>
-
-
-                            {{-- DATE --}}
-
-                            <div class="mb-6">
-
-                                <label class="block font-semibold text-gray-800 mb-2">
-                                    Appointment Date
-                                </label>
-
-                                <input type="date" x-model="appointment_date" :min="today"
-                                    class="w-full rounded-xl border-gray-300
-                                       focus:border-[#849753]
-                                       focus:ring-[#849753]">
 
                             </div>
 
@@ -1157,13 +1175,14 @@
                                     <div class="flex items-center gap-2">
                                         <svg class="h-5 w-5 text-[#849753]" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955
-                                                11.955 0 0112 2.944a11.955
-                                                11.955 0 01-8.618 3.04A12.02
-                                                12.02 0 003 9c0 5.591 3.824
-                                                10.29 9 11.622 5.176-1.332
-                                                9-6.03 9-11.622 0-1.042-.133
-                                                -2.052-.382-3.016z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M9 12l2 2 4-4m5.618-4.016A11.955
+                                                                                                                    11.955 0 0112 2.944a11.955
+                                                                                                                    11.955 0 01-8.618 3.04A12.02
+                                                                                                                    12.02 0 003 9c0 5.591 3.824
+                                                                                                                    10.29 9 11.622 5.176-1.332
+                                                                                                                    9-6.03 9-11.622 0-1.042-.133
+                                                                                                                    -2.052-.382-3.016z" />
                                         </svg>
 
                                         <div>
@@ -1634,6 +1653,7 @@
             therapists = [],
             addOns = [],
             availableSlotsUrl = '',
+            availableTherapistsUrl = '',
             storeUrl = '',
             manilaToday = ''
         ) {
@@ -1670,9 +1690,17 @@
 
                 availableSlotsUrl,
 
+                availableTherapistsUrl,
+
                 storeUrl,
 
                 today: manilaToday,
+
+                loadingTherapists: false,
+
+                therapistsError: '',
+
+                therapistRequestId: 0,
 
                 showAdjustServiceModal: false,
                 selectedAdjustSlot: null,
@@ -1761,58 +1789,49 @@
                 |--------------------------------------------------------------------------
                 */
 
-                init() {
+                async init() {
 
                     /*
                     |--------------------------------------------------------------------------
-                    | GCash / Branch payment watcher
+                    | Appointment Date
+                    |--------------------------------------------------------------------------
+                    | Load therapists whenever the selected date changes.
+                    | Clear the previous therapist and time selection.
                     |--------------------------------------------------------------------------
                     */
 
-                    this.$watch(
-                        'payment_method',
-                        (value) => {
+                    this.$watch('appointment_date', async () => {
 
-                            if (value === 'branch') {
-                                this.payment_type = '';
-                            }
+                        this.therapist_id = '';
+                        this.appointment_time = '';
 
-                            if (
-                                value === 'gcash' &&
-                                !this.payment_type
-                            ) {
-                                this.payment_type = 'full';
-                            }
-                        }
-                    );
+                        this.availableSlots = [];
+                        this.availabilityError = '';
+
+                        this.showAdjustServiceModal = false;
+                        this.selectedAdjustSlot = null;
+
+                        await this.loadTherapists();
+                    });
 
                     /*
                     |--------------------------------------------------------------------------
                     | Service
                     |--------------------------------------------------------------------------
-                    |
-                    | We reload availability when service changes.
-                    |
-                    | Do NOT manually clear appointment_time here.
-                    | loadSlots() will preserve it if still valid.
-                    |--------------------------------------------------------------------------
                     */
 
-                    this.$watch(
-                        'service_id',
-                        async () => {
+                    this.$watch('service_id', async () => {
 
-                            if (
-                                this.step === 3 &&
-                                this.therapist_id &&
-                                this.appointment_date
-                            ) {
-                                await this.loadSlots();
-                            } else {
-                                this.appointment_time = '';
-                            }
+                        if (
+                            this.step === 3 &&
+                            this.therapist_id &&
+                            this.appointment_date
+                        ) {
+                            await this.loadSlots();
+                        } else {
+                            this.appointment_time = '';
                         }
-                    );
+                    });
 
                     /*
                     |--------------------------------------------------------------------------
@@ -1820,22 +1839,19 @@
                     |--------------------------------------------------------------------------
                     */
 
-                    this.$watch(
-                        'add_on_id',
-                        async () => {
+                    this.$watch('add_on_id', async () => {
 
-                            if (
-                                this.step === 3 &&
-                                this.service_id &&
-                                this.therapist_id &&
-                                this.appointment_date
-                            ) {
-                                await this.loadSlots();
-                            } else {
-                                this.appointment_time = '';
-                            }
+                        if (
+                            this.step === 3 &&
+                            this.service_id &&
+                            this.therapist_id &&
+                            this.appointment_date
+                        ) {
+                            await this.loadSlots();
+                        } else {
+                            this.appointment_time = '';
                         }
-                    );
+                    });
 
                     /*
                     |--------------------------------------------------------------------------
@@ -1843,65 +1859,36 @@
                     |--------------------------------------------------------------------------
                     */
 
-                    this.$watch(
-                        'therapist_id',
-                        async () => {
+                    this.$watch('therapist_id', async () => {
 
-                            if (
-                                this.step === 3 &&
-                                this.service_id &&
-                                this.appointment_date
-                            ) {
-                                await this.loadSlots();
-                            } else {
-                                this.appointment_time = '';
-                            }
-                        }
-                    );
-
-                    /*
-                    |--------------------------------------------------------------------------
-                    | Date
-                    |--------------------------------------------------------------------------
-                    */
-
-                    this.$watch(
-                        'appointment_date',
-                        async () => {
-
-                            /*
-                            |--------------------------------------------------------------------------
-                            | Changing date should always clear the previous
-                            | selected time.
-                            |--------------------------------------------------------------------------
-                            */
-
+                        if (
+                            this.step === 3 &&
+                            this.service_id &&
+                            this.therapist_id &&
+                            this.appointment_date
+                        ) {
+                            await this.loadSlots();
+                        } else {
                             this.appointment_time = '';
-
-                            if (
-                                this.step === 3 &&
-                                this.service_id &&
-                                this.therapist_id &&
-                                this.appointment_date
-                            ) {
-                                await this.loadSlots();
-                            }
                         }
-                    );
+                    });
 
                     /*
                     |--------------------------------------------------------------------------
-                    | Existing old form data
+                    | Restore Old Form Data
                     |--------------------------------------------------------------------------
                     */
 
-                    if (
-                        this.service_id &&
-                        this.therapist_id &&
-                        this.appointment_date
-                    ) {
+                    if (this.appointment_date) {
 
-                        this.loadSlots();
+                        const previousTherapistId = this.therapist_id;
+                        const previousTime = this.appointment_time;
+
+                        await this.loadTherapists(previousTherapistId);
+
+                        await this.$nextTick();
+
+                        this.appointment_time = previousTime;
                     }
                 },
 
@@ -2216,7 +2203,9 @@
                     if (this.step === 2) {
 
                         return Boolean(
-                            this.therapist_id
+                            this.appointment_date &&
+                            this.therapist_id &&
+                            !this.loadingTherapists
                         );
                     }
 
@@ -2331,14 +2320,13 @@
                             this.service_id &&
                             this.level &&
                             this.has_previous_operations !== '' &&
+                            this.appointment_date &&
                             this.therapist_id
                         ) {
 
                             this.step = 3;
 
-                            if (this.appointment_date) {
-                                await this.loadSlots();
-                            }
+                            await this.loadSlots();
                         }
 
                         return;
@@ -2421,6 +2409,95 @@
                 |
                 |--------------------------------------------------------------------------
                 */
+                async loadTherapists(preserveTherapistId = '') {
+
+                    const requestId = ++this.therapistRequestId;
+
+                    this.therapistsError = '';
+
+                    if (!this.appointment_date) {
+
+                        this.therapists = [];
+                        this.therapist_id = '';
+                        this.loadingTherapists = false;
+
+                        return;
+                    }
+
+                    this.loadingTherapists = true;
+
+                    try {
+
+                        const params = new URLSearchParams({
+                            date: this.appointment_date
+                        });
+
+                        const response = await fetch(
+                            `${this.availableTherapistsUrl}?${params.toString()}`, {
+                                method: 'GET',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                            }
+                        );
+
+                        let data;
+
+                        try {
+                            data = await response.json();
+                        } catch (error) {
+                            throw new Error('The server returned an invalid response.');
+                        }
+
+                        if (!response.ok) {
+                            throw new Error(
+                                data?.message || 'Unable to load therapists for this date.'
+                            );
+                        }
+
+                        // Ignore responses from previously selected dates.
+                        if (requestId !== this.therapistRequestId) {
+                            return;
+                        }
+
+                        this.therapists = Array.isArray(data) ? data : [];
+
+                        const matchingTherapist = this.therapists.find(
+                            therapist =>
+                            String(therapist.id) === String(preserveTherapistId)
+                        );
+
+                        this.therapist_id = matchingTherapist ?
+                            matchingTherapist.id :
+                            '';
+
+                        if (this.therapists.length === 0) {
+                            this.therapistsError =
+                                'No therapists have been assigned to this week. Please choose another date.';
+                        }
+
+                    } catch (error) {
+
+                        if (requestId !== this.therapistRequestId) {
+                            return;
+                        }
+
+                        console.error('Therapist availability error:', error);
+
+                        this.therapists = [];
+                        this.therapist_id = '';
+
+                        this.therapistsError =
+                            error?.message || 'Unable to load therapists. Please try again.';
+
+                    } finally {
+
+                        if (requestId === this.therapistRequestId) {
+                            this.loadingTherapists = false;
+                        }
+                    }
+                },
 
                 async loadSlots(
                     preserveTime = null

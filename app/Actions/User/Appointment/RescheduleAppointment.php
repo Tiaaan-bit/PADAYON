@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use App\Models\WebsiteSetting;
 use App\Support\BookingRules;
+use App\Models\TherapistWeeklyAssignment;
 
 class RescheduleAppointment
 {
@@ -40,13 +41,10 @@ class RescheduleAppointment
         ];
     }
 
-    public function execute(UsersAppointments $appointment, string $newDate, string $newTime): UsersAppointments
+    public function execute(UsersAppointments $appointment, int $newTherapistId, string $newDate, string $newTime): UsersAppointments
     {
         $this->validateAppointment($appointment);
-        if (
-            cache()->get("appointment_rescheduled_{$appointment->id}", 0)
-            >= BookingRules::MAX_RESCHEDULES_PER_APPOINTMENT
-        ) {
+        if (cache()->get("appointment_rescheduled_{$appointment->id}", 0) >= BookingRules::MAX_RESCHEDULES_PER_APPOINTMENT) {
             throw ValidationException::withMessages([
                 'appointment' => 'This appointment can only be rescheduled once.',
             ]);
@@ -185,52 +183,100 @@ class RescheduleAppointment
         }
 
         /*
-        |--------------------------------------------------------------------------
-        | Lock Therapist + Final Conflict Check
-        |--------------------------------------------------------------------------
-        */
+|--------------------------------------------------------------------------
+| Lock Selected Therapist + Final Validation
+|--------------------------------------------------------------------------
+*/
 
-        $updatedAppointment = DB::transaction(function () use ($appointment, $newDate, $newTime, $start, $end) {
-            $therapist = Therapists::query()->where('id', $appointment->therapist_id)->where('status', 'available')->lockForUpdate()->first();
+        $updatedAppointment = DB::transaction(function () use (
+            $appointment,
+            $newTherapistId,
+            $newDate,
+            $newTime,
+            $start,
+            $end
+        ) {
+            $therapist = Therapists::query()
+                ->where('id', $newTherapistId)
+                ->where('status', 'available')
+                ->lockForUpdate()
+                ->first();
 
             if (!$therapist) {
                 throw ValidationException::withMessages([
-                    'appointment_time' => 'The selected therapist is no longer available.',
+                    'therapist_id' => 'The selected therapist is no longer available. Please choose another therapist.',
                 ]);
             }
 
             /*
-                |--------------------------------------------------------------------------
-                | Get Appointments From Previous + Selected Calendar Date
-                |--------------------------------------------------------------------------
-                |
-                | Previous date is required because an appointment can cross
-                | midnight into the selected date.
-                */
+    |--------------------------------------------------------------------------
+    | Verify Weekly Assignment
+    |--------------------------------------------------------------------------
+    */
 
-            $selectedDate = Carbon::createFromFormat('Y-m-d', $newDate, $this->timezone)->startOfDay();
+            $selectedDate = Carbon::createFromFormat(
+                'Y-m-d',
+                $newDate,
+                $this->timezone
+            );
 
-            $previousDate = $selectedDate->copy()->subDay()->format('Y-m-d');
+            $weekNumber = (int) ceil($selectedDate->day / 7);
+
+            $isAssigned = TherapistWeeklyAssignment::query()
+                ->where('therapist_id', $therapist->id)
+                ->where('year', $selectedDate->year)
+                ->where('month', $selectedDate->month)
+                ->where('week_number', $weekNumber)
+                ->exists();
+
+            if (!$isAssigned) {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'The selected therapist is not assigned to this week. Please choose another therapist.',
+                ]);
+            }
+
+            /*
+    |--------------------------------------------------------------------------
+    | Get Appointments From Previous + Selected Calendar Date
+    |--------------------------------------------------------------------------
+    */
+
+            $previousDate = $selectedDate->copy()
+                ->subDay()
+                ->format('Y-m-d');
 
             $existingAppointments = UsersAppointments::query()
-                ->where('therapist_id', $appointment->therapist_id)
-                ->whereIn('appointment_date', [$previousDate, $newDate])
+                ->where('therapist_id', $therapist->id)
+                ->where(function ($query) use ($previousDate, $newDate) {
+                    $query->whereDate('appointment_date', $previousDate)
+                        ->orWhereDate('appointment_date', $newDate);
+                })
                 ->where('id', '!=', $appointment->id)
-                ->whereNotIn('status', [AppointmentStatus::CANCELLED->value, AppointmentStatus::REJECTED->value, AppointmentStatus::FAILED->value, AppointmentStatus::NO_SHOW->value])
+                ->whereNotIn('status', [
+                    AppointmentStatus::CANCELLED->value,
+                    AppointmentStatus::REJECTED->value,
+                    AppointmentStatus::FAILED->value,
+                    AppointmentStatus::NO_SHOW->value,
+                ])
                 ->orderBy('appointment_date')
                 ->orderBy('appointment_time')
                 ->get();
 
             /*
-                |--------------------------------------------------------------------------
-                | Final Conflict Check
-                |--------------------------------------------------------------------------
-                */
+    |--------------------------------------------------------------------------
+    | Final Conflict Check
+    |--------------------------------------------------------------------------
+    */
 
             foreach ($existingAppointments as $existingAppointment) {
                 $existingRange = $this->getAppointmentRange($existingAppointment);
 
-                if ($this->appointmentOverlaps($start, $end, $existingRange['start'], $existingRange['end'])) {
+                if ($this->appointmentOverlaps(
+                    $start,
+                    $end,
+                    $existingRange['start'],
+                    $existingRange['end']
+                )) {
                     throw ValidationException::withMessages([
                         'appointment_time' => 'The selected time is no longer available. Please choose another schedule.',
                     ]);
@@ -238,12 +284,13 @@ class RescheduleAppointment
             }
 
             /*
-                |--------------------------------------------------------------------------
-                | Update Only Schedule
-                |--------------------------------------------------------------------------
-                */
+    |--------------------------------------------------------------------------
+    | Update Appointment Schedule + Therapist
+    |--------------------------------------------------------------------------
+    */
 
             $appointment->update([
+                'therapist_id' => $therapist->id,
                 'appointment_date' => $newDate,
                 'appointment_time' => $start->format('H:i'),
                 'appointment_end_time' => $end->format('H:i'),
@@ -252,11 +299,10 @@ class RescheduleAppointment
             return $appointment->fresh(['service', 'therapist', 'addOn']);
         });
 
+
+
         // Remember that this appointment has been rescheduled.
-        cache()->forever(
-            "appointment_rescheduled_{$appointment->id}",
-            1
-        );
+        cache()->forever("appointment_rescheduled_{$appointment->id}", 1);
 
         return $updatedAppointment;
     }
@@ -388,31 +434,21 @@ class RescheduleAppointment
         }
 
         // 2. Verify appointment status.
-        if (!in_array($appointment->status, [
-            AppointmentStatus::PENDING,
-            AppointmentStatus::CONFIRMED,
-        ], true)) {
+        if (!in_array($appointment->status, [AppointmentStatus::PENDING, AppointmentStatus::CONFIRMED], true)) {
             throw ValidationException::withMessages([
                 'appointment' => 'This appointment cannot be rescheduled.',
             ]);
         }
 
         // 3. Verify payment method.
-        if (
-            $appointment->status !== AppointmentStatus::CONFIRMED ||
-            $appointment->payment_method !== 'gcash'
-        ) {
+        if ($appointment->status !== AppointmentStatus::CONFIRMED || $appointment->payment_method !== 'gcash') {
             throw ValidationException::withMessages([
                 'appointment' => 'Only confirmed GCash appointments can be rescheduled.',
             ]);
         }
 
         // 4. Verify appointment schedule exists.
-        if (
-            !$appointment->appointment_date ||
-            !$appointment->appointment_time ||
-            !$appointment->appointment_end_time
-        ) {
+        if (!$appointment->appointment_date || !$appointment->appointment_time || !$appointment->appointment_end_time) {
             throw ValidationException::withMessages([
                 'appointment' => 'Unable to verify the appointment schedule.',
             ]);

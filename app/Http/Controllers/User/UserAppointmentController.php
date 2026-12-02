@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
+use App\Models\TherapistWeeklyAssignment;
 
 class UserAppointmentController extends Controller
 {
@@ -62,6 +63,35 @@ class UserAppointmentController extends Controller
         return Carbon::parse($closedDate, $timezone)->toDateString() === Carbon::parse($date, $timezone)->toDateString();
     }
 
+    private function getWeekNumber(string $date): int
+    {
+        $selectedDate = Carbon::createFromFormat(
+            'Y-m-d',
+            $date,
+            $this->timezone
+        );
+
+        return (int) ceil($selectedDate->day / 7);
+    }
+
+    private function isTherapistAssignedToDate(
+        int $therapistId,
+        string $date
+    ): bool {
+        $selectedDate = Carbon::createFromFormat(
+            'Y-m-d',
+            $date,
+            $this->timezone
+        );
+
+        return TherapistWeeklyAssignment::query()
+            ->where('therapist_id', $therapistId)
+            ->where('year', $selectedDate->year)
+            ->where('month', $selectedDate->month)
+            ->where('week_number', $this->getWeekNumber($date))
+            ->exists();
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Appointment Page
@@ -70,13 +100,71 @@ class UserAppointmentController extends Controller
 
     public function index()
     {
-        $services = Services::query()->where('status', 'active')->orderBy('name')->get();
+        $services = Services::query()
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
 
-        $therapists = Therapists::query()->where('status', 'available')->orderBy('name')->get();
+        // Therapists are loaded after the customer selects a date.
+        $therapists = collect();
 
-        $addOns = AddOns::query()->where('status', 'active')->orderBy('name')->get();
+        $addOns = AddOns::query()
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
 
-        return view('user.appointment', compact('services', 'therapists', 'addOns'));
+        return view(
+            'user.appointment',
+            compact('services', 'therapists', 'addOns')
+        );
+    }
+
+    public function availableTherapists(Request $request)
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $date = $validated['date'];
+
+        if ($this->isBookingClosedForDate($date)) {
+            return response()->json([
+                'message' => 'Appointment bookings for today are temporarily closed. Please select a future date.',
+                'booking_closed' => true,
+            ], 422);
+        }
+
+        $selectedDate = Carbon::createFromFormat(
+            'Y-m-d',
+            $date,
+            $this->timezone
+        )->startOfDay();
+
+        if ($selectedDate->lt($this->manilaNow()->startOfDay())) {
+            return response()->json([
+                'message' => 'Appointment date cannot be in the past.',
+            ], 422);
+        }
+
+        $weekNumber = $this->getWeekNumber($date);
+
+        $therapistIds = TherapistWeeklyAssignment::query()
+            ->where('year', $selectedDate->year)
+            ->where('month', $selectedDate->month)
+            ->where('week_number', $weekNumber)
+            ->pluck('therapist_id');
+
+        $therapists = Therapists::query()
+            ->where('status', 'available')
+            ->whereIn('id', $therapistIds)
+            ->orderBy('name')
+            ->get([
+                'id',
+                'name',
+                'image',
+            ]);
+
+        return response()->json($therapists);
     }
 
     /*
@@ -528,6 +616,15 @@ class UserAppointmentController extends Controller
                 ],
                 422,
             );
+        }
+
+        if (!$this->isTherapistAssignedToDate(
+            (int) $therapist->id,
+            $validated['date']
+        )) {
+            return response()->json([
+                'message' => 'This therapist is not assigned to the selected week. Please choose another therapist.',
+            ], 422);
         }
 
         /*
@@ -1103,6 +1200,16 @@ class UserAppointmentController extends Controller
             if (!$lockedTherapist) {
                 throw ValidationException::withMessages([
                     'therapist_id' => 'Selected therapist is no longer available.',
+                ]);
+            }
+
+            // Verify that the therapist is still assigned to the selected week.
+            if (!$this->isTherapistAssignedToDate(
+                (int) $lockedTherapist->id,
+                $validated['appointment_date']
+            )) {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'The selected therapist is no longer assigned to this week. Please choose another therapist.',
                 ]);
             }
 

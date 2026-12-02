@@ -5,11 +5,11 @@ namespace App\Http\Controllers\User;
 use App\Enums\Admin\Appointment\AppointmentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Post;
-use App\Models\Therapists;
 use App\Models\UsersAppointments;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use App\Models\ImagePost;
+use App\Models\TherapistWeeklyAssignment;
 
 class UserController extends Controller
 {
@@ -108,8 +108,22 @@ class UserController extends Controller
 
         $posts = Post::query()->whereNotNull('published_at')->where('published_at', '<=', $now)->latest('published_at')->take(5)->get();
 
-        $therapists = Therapists::where('status', 'available')->orderBy('name')->take(6)->get();
+        // CURRENT WEEKLY THERAPIST ASSIGNMENTS
+        $weekNumber = (int) ceil($now->day / 7);
 
+        $therapists = TherapistWeeklyAssignment::query()
+            ->where('year', $now->year)
+            ->where('month', $now->month)
+            ->where('week_number', $weekNumber)
+            ->whereHas('therapist', function ($query) {
+                $query->where('status', 'available');
+            })
+            ->with('therapist')
+            ->get()
+            ->pluck('therapist')
+            ->sortBy('name')
+            ->take(6)
+            ->values();
         return view('user.dashboard', compact('todayAppointments', 'upcomingAppointments', 'calendarEvents', 'posts', 'therapists', 'imagePosts'));
     }
 }

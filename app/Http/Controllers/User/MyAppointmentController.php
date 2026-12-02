@@ -13,6 +13,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Notifications\AppointmentRescheduledNotification;
 use App\Models\WebsiteSetting;
+use App\Models\TherapistWeeklyAssignment;
+use App\Models\Therapists;
 
 class MyAppointmentController extends Controller
 {
@@ -21,9 +23,7 @@ class MyAppointmentController extends Controller
      */
     private function isBookingClosedForDate(string $date): bool
     {
-        $closedDate = WebsiteSetting::query()
-            ->whereKey(1)
-            ->value('booking_closed_date');
+        $closedDate = WebsiteSetting::query()->whereKey(1)->value('booking_closed_date');
 
         if (empty($closedDate)) {
             return false;
@@ -31,8 +31,63 @@ class MyAppointmentController extends Controller
 
         $timezone = 'Asia/Manila';
 
-        return Carbon::parse($closedDate, $timezone)->toDateString()
-            === Carbon::parse($date, $timezone)->toDateString();
+        return Carbon::parse($closedDate, $timezone)->toDateString() === Carbon::parse($date, $timezone)->toDateString();
+    }
+
+    public function availableRescheduleTherapists(Request $request, UsersAppointments $appointment)
+    {
+        abort_unless($appointment->user_id === Auth::id(), 403);
+
+        if ($appointment->status !== AppointmentStatus::CONFIRMED || $appointment->payment_method !== 'gcash') {
+            return response()->json(
+                [
+                    'message' => 'This appointment cannot be rescheduled.',
+                ],
+                422,
+            );
+        }
+
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $date = $validated['date'];
+        $timezone = 'Asia/Manila';
+
+        $selectedDate = Carbon::createFromFormat('Y-m-d', $date, $timezone)->startOfDay();
+
+        $today = Carbon::now($timezone)->startOfDay();
+
+        if ($selectedDate->lt($today)) {
+            return response()->json(
+                [
+                    'message' => 'The selected date cannot be in the past.',
+                ],
+                422,
+            );
+        }
+
+        if ($this->isBookingClosedForDate($date)) {
+            return response()->json(
+                [
+                    'message' => 'Rescheduling to this date is temporarily unavailable. Please select another date.',
+                    'booking_closed' => true,
+                ],
+                422,
+            );
+        }
+
+        $weekNumber = (int) ceil($selectedDate->day / 7);
+
+        $therapistIds = TherapistWeeklyAssignment::query()->where('year', $selectedDate->year)->where('month', $selectedDate->month)->where('week_number', $weekNumber)->pluck('therapist_id');
+
+        $therapists = Therapists::query()
+            ->where('status', 'available')
+            ->whereIn('id', $therapistIds)
+            ->orderBy('name')
+            ->get(['id', 'name', 'image']);
+
+        return response()->json($therapists);
     }
 
     public function __construct(private RescheduleAppointment $rescheduleAppointment) {}
@@ -137,20 +192,19 @@ class MyAppointmentController extends Controller
 
         $validated = $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
+            'therapist_id' => ['required', 'integer', 'exists:therapists,id'],
         ]);
 
         $date = $validated['date'];
-
         $timezone = 'Asia/Manila';
 
         $selectedDate = Carbon::createFromFormat('Y-m-d', $date, $timezone)->startOfDay();
-
         $today = Carbon::now($timezone)->startOfDay();
 
         if ($this->isBookingClosedForDate($date)) {
             return response()->json(
                 [
-                    'message' => 'Rescheduling to today is temporarily unavailable because today’s bookings are closed. Please select a future date.',
+                    'message' => 'Rescheduling to this date is temporarily unavailable because bookings are closed. Please select another date.',
                     'booking_closed' => true,
                     'date' => $date,
                 ],
@@ -159,7 +213,12 @@ class MyAppointmentController extends Controller
         }
 
         if ($selectedDate->lt($today)) {
-            return response()->json([]);
+            return response()->json(
+                [
+                    'message' => 'The selected date cannot be in the past.',
+                ],
+                422,
+            );
         }
 
         $requiredMinutes = (int) $appointment->service_duration_minutes + (int) $appointment->addons_duration_minutes;
@@ -175,25 +234,66 @@ class MyAppointmentController extends Controller
 
         $previousDate = $selectedDate->copy()->subDay()->format('Y-m-d');
 
+        $therapist = Therapists::query()->where('id', $validated['therapist_id'])->where('status', 'available')->first();
+
+        if (!$therapist) {
+            return response()->json(
+                [
+                    'message' => 'The selected therapist is no longer available.',
+                ],
+                422,
+            );
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Verify Therapist Weekly Assignment
+    |--------------------------------------------------------------------------
+    */
+
+        $weekNumber = (int) ceil($selectedDate->day / 7);
+
+        $isAssigned = TherapistWeeklyAssignment::query()->where('therapist_id', $therapist->id)->where('year', $selectedDate->year)->where('month', $selectedDate->month)->where('week_number', $weekNumber)->exists();
+
+        if (!$isAssigned) {
+            return response()->json(
+                [
+                    'message' => 'This therapist is not assigned to the selected week. Please choose another therapist.',
+                ],
+                422,
+            );
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Get Existing Appointments
+    |--------------------------------------------------------------------------
+    */
+
         $appointments = UsersAppointments::query()
-            ->where('therapist_id', $appointment->therapist_id)
-            ->whereIn('appointment_date', [$previousDate, $date])
+            ->where('therapist_id', $therapist->id)
+            ->where(function ($query) use ($previousDate, $date) {
+                $query->whereDate('appointment_date', $previousDate)->orWhereDate('appointment_date', $date);
+            })
             ->where('id', '!=', $appointment->id)
             ->whereNotIn('status', [AppointmentStatus::CANCELLED->value, AppointmentStatus::REJECTED->value, AppointmentStatus::FAILED->value, AppointmentStatus::NO_SHOW->value])
             ->orderBy('appointment_date')
             ->orderBy('appointment_time')
             ->get();
 
+        /*
+    |--------------------------------------------------------------------------
+    | Booking Time Windows
+    |--------------------------------------------------------------------------
+    */
+
         $windows = [
             [
                 'opening' => $selectedDate->copy()->setTime(0, 0, 0),
-
                 'closing' => $selectedDate->copy()->setTime(1, 0, 0),
             ],
-
             [
                 'opening' => $selectedDate->copy()->setTime(13, 0, 0),
-
                 'closing' => $selectedDate->copy()->addDay()->setTime(0, 0, 0),
             ],
         ];
@@ -205,12 +305,14 @@ class MyAppointmentController extends Controller
             $closing = $window['closing'];
 
             for ($slotStart = $opening->copy(); $slotStart->lt($closing); $slotStart->addMinutes(30)) {
+                // Do not display past time slots for today.
                 if ($selectedDate->isSameDay(Carbon::now($timezone)->startOfDay()) && $slotStart->lte(Carbon::now($timezone))) {
                     continue;
                 }
 
                 $slotEnd = $slotStart->copy()->addMinutes($requiredMinutes);
 
+                // The appointment must fit within the booking window.
                 if ($slotEnd->gt($closing)) {
                     continue;
                 }
@@ -220,32 +322,29 @@ class MyAppointmentController extends Controller
                 foreach ($appointments as $existingAppointment) {
                     $existingRange = $this->getAppointmentRangeForReschedule($existingAppointment);
 
-                    if ($slotStart->lt($existingRange['end']) && $slotEnd->gt($existingRange['start'])) {
+                    $hasOverlap = $slotStart->lt($existingRange['end']) && $slotEnd->gt($existingRange['start']);
+
+                    if ($hasOverlap) {
                         $isAvailable = false;
                         break;
                     }
                 }
 
-                if (!$isAvailable) {
-                    continue;
-                }
-
+                // Return both available and booked slots.
                 $slots[] = [
                     'start' => $slotStart->format('H:i'),
-
                     'end' => $slotEnd->format('H:i'),
-
                     'label' => $slotStart->format('g:i A') . ' - ' . $slotEnd->format('g:i A'),
-
                     'date_label' => $selectedDate->format('F j, Y'),
-
-                    'status' => 'available',
+                    'available' => $isAvailable,
+                    'status' => $isAvailable ? 'available' : 'booked',
                 ];
             }
         }
 
         return response()->json($slots);
     }
+
     private function getAppointmentRangeForReschedule(UsersAppointments $appointment): array
     {
         $date = Carbon::parse($appointment->appointment_date, 'Asia/Manila')->format('Y-m-d');
@@ -275,6 +374,7 @@ class MyAppointmentController extends Controller
         }
 
         $validated = $request->validate([
+            'therapist_id' => ['required', 'integer', 'exists:therapists,id'],
             'appointment_date' => ['required', 'date_format:Y-m-d'],
             'appointment_time' => ['required', 'date_format:H:i'],
         ]);
@@ -287,8 +387,7 @@ class MyAppointmentController extends Controller
                 ->withInput();
         }
 
-        $this->rescheduleAppointment->execute($appointment, $validated['appointment_date'], $validated['appointment_time']);
-
+        $this->rescheduleAppointment->execute($appointment, (int) $validated['therapist_id'], $validated['appointment_date'], $validated['appointment_time']);
         // Refresh the appointment so the email contains the new schedule.
         $appointment->refresh();
 

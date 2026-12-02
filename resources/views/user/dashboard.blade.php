@@ -126,14 +126,21 @@
 
                     {{-- Section Header --}}
 
+                    @php
+                        $today = now('Asia/Manila');
+                        $weekNumber = (int) ceil($today->day / 7);
+                    @endphp
+
                     <div class="px-4 py-4">
-
                         <div class="flex items-center gap-2">
-
-                            <h2 class="text-base font-bold text-gray-800 truncate border-b-2 border-[#849753]">
-                                Duty For Today
-                            </h2>
-
+                            <div>
+                                <h2 class="text-base font-bold border-b-2 border-[#849753] text-gray-800">
+                                    Duty For
+                                    {{ $today->copy()->startOfMonth()->addDays(($weekNumber - 1) * 7)->format('F j') }}
+                                    –
+                                    {{ $today->copy()->startOfMonth()->addDays(min($weekNumber * 6, $today->daysInMonth))->format('F j, Y') }}
+                                </h2>
+                            </div>
                         </div>
                     </div>
 
@@ -193,7 +200,7 @@
                                 <div class="col-span-full text-center py-6">
 
                                     <p class="text-xs text-gray-500">
-                                        No therapists available today.
+                                        No therapists assigned for Week {{ $weekNumber }} of the month.
                                     </p>
 
                                 </div>
@@ -776,10 +783,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Appointment Hover Popup
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Appointment Hover Popup
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    */
 
         .calendar-popup {
             visibility: hidden;
@@ -797,10 +804,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Hover Highlight
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Hover Highlight
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    */
 
         .calendar-highlight {
             opacity: 0;

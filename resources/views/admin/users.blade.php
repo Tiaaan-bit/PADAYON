@@ -26,6 +26,12 @@
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
                     Manage Therapists
                 </a>
+
+                <a href="{{ route('admin.therapist-weekly-assignments.index') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                    Manage Therapist Schedule
+
+                </a>
             </div>
 
             {{-- Page Header --}}
