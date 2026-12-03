@@ -52,7 +52,7 @@
         {{-- DESKTOP LOGIN --}}
         <a href="{{ route('login') }}"
             class="hidden h-11 w-40 items-center justify-center rounded-full bg-[#849753] text-sm font-medium text-white transition-all hover:opacity-90 active:scale-95 md:flex">
-            Login
+            Get Started
         </a>
 
         {{-- MOBILE MENU BUTTON --}}

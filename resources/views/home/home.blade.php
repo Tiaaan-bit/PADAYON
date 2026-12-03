@@ -14,7 +14,7 @@
         <div class="flex flex-col lg:flex-row items-center gap-12 max-w-7xl mx-auto">
 
             {{-- TEXT --}}
-            <div class="flex-1 lg:max-w-2xl lg:pr-12 order-1 lg:order-2">
+            <div class="flex-1 lg:max-w-2xl lg:pr-12 order-2 lg:order-1">
 
                 <h2
                     class="text-4xl sm:text-5xl lg:text-[48px] xl:text-[56px] font-bold bg-[#849753] bg-clip-text text-transparent mt-6 leading-tight">
@@ -32,20 +32,14 @@
                 </p>
 
 
-                {{-- Get Started --}}
-                <a href="{{ route('login') }}"
-                    class="inline-block px-8 py-4 mt-5 text-base lg:text-lg bg-[#849753] rounded-full text-slate-50 hover:bg-[#2F2420] font-medium shadow-lg hover:shadow-xl transition-all duration-300">
 
-                    {{ $introSection?->button_text }}
-
-                </a>
 
             </div>
 
 
-            <div class="flex-1 lg:max-w-2xl order-2 lg:order-1 w-full pt-20">
+            <div class="flex-1 lg:max-w-2xl order-1 lg:order-2 w-full pt-20">
 
-                <div style="position: relative; top: -20px;"
+                <div style="position: relative; top: -10px;"
                     class="w-full max-w-5xl mx-auto lg:mx-0 overflow-hidden rounded-2xl">
 
                     <div class="flex w-full transition-transform duration-500 ease-in-out" id="slider">
