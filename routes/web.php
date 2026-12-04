@@ -118,6 +118,16 @@ Route::middleware('auth.user')
             [MyAppointmentController::class, 'availableRescheduleTherapists']
         )->name('appointments.availableRescheduleTherapists');
         Route::put('/my-appointments/{appointment}/reschedule', [MyAppointmentController::class, 'reschedule'])->name('appointments.reschedule.update');
+        // Therapist Change Request
+        Route::get(
+            '/my-appointments/{appointment}/therapist-change/therapists',
+            [MyAppointmentController::class, 'availableTherapistChangeTherapists']
+        )->name('appointments.therapist-change.therapists');
+
+        Route::post(
+            '/my-appointments/{appointment}/therapist-change/confirm',
+            [MyAppointmentController::class, 'confirmTherapistChange']
+        )->name('appointments.therapist-change.confirm');
 
         //---User Payment History---//
         Route::get('/payment-history', [PaymentHistoryController::class, 'index'])->name('payment-history');
@@ -213,6 +223,10 @@ Route::middleware('auth.admin')
         Route::get('/appointments', [AdminAppointmentsController::class, 'index'])->name('appointments');
         Route::put('/appointments/{appointment}/status', [AdminAppointmentsController::class, 'updateStatus'])->name('appointments.updateStatus');
         Route::put('/appointments/{appointment}/cancel', [AdminAppointmentsController::class, 'cancel'])->name('appointments.cancel');
+        Route::post(
+            '/appointments/{appointment}/therapist-change-request',
+            [AdminAppointmentsController::class, 'requestTherapistChange']
+        )->name('appointments.therapist-change.request');
 
         //---Admin Transaction Controller---//
         Route::get('/transactions', [AdminTransactionsController::class, 'transactions'])->name('transactions');
@@ -277,6 +291,10 @@ Route::middleware(['auth.staff'])
         Route::get('/appointments', [StaffAppointmentsController::class, 'index'])->name('appointments');
         Route::put('/appointments/{appointment}/status', [StaffAppointmentsController::class, 'updateStatus'])->name('appointments.updateStatus');
         Route::put('/appointments/{appointment}/cancel', [StaffAppointmentsController::class, 'cancel'])->name('appointments.cancel');
+        Route::post(
+            '/appointments/{appointment}/therapist-change-request',
+            [StaffAppointmentsController::class, 'requestTherapistChange']
+        )->name('appointments.therapist-change.request');
 
         Route::get('/transactions', [StaffTransactionsController::class, 'transactions'])->name('transactions');
         Route::post('/transactions/{appointment}/mark-paid', [StaffTransactionsController::class, 'markAsPaid'])->name('transactions.mark-paid');

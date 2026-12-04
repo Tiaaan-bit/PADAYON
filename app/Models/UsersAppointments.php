@@ -10,7 +10,40 @@ class UsersAppointments extends Model
 {
     protected $table = 'appointments';
 
-    protected $fillable = ['user_id', 'walk_in_customer_id', 'booking_source', 'service_id', 'therapist_id', 'service_price', 'service_duration_minutes', 'level', 'add_on_id', 'addons_price', 'addons_duration_minutes', 'has_previous_operations', 'body_problem', 'appointment_date', 'appointment_time', 'appointment_end_time', 'payment_method', 'payment_type', 'payment_amount', 'amount_paid', 'payment_status', 'paid_at', 'paymongo_checkout_session_id', 'paymongo_payment_id', 'paymongo_reference_number', 'paymongo_checkout_expires_at', 'status', 'reminder_sent_at'];
+    protected $fillable = [
+        'user_id',
+        'walk_in_customer_id',
+        'booking_source',
+        'service_id',
+        'therapist_id',
+        'service_price',
+        'service_duration_minutes',
+        'level',
+        'add_on_id',
+        'addons_price',
+        'addons_duration_minutes',
+        'has_previous_operations',
+        'body_problem',
+        'appointment_date',
+        'appointment_time',
+        'appointment_end_time',
+        'payment_method',
+        'payment_type',
+        'payment_amount',
+        'amount_paid',
+        'payment_status',
+        'paid_at',
+        'paymongo_checkout_session_id',
+        'paymongo_payment_id',
+        'paymongo_reference_number',
+        'paymongo_checkout_expires_at',
+        'status',
+        'reminder_sent_at',
+        'therapist_change_status',
+        'therapist_change_reason',
+        'therapist_change_requested_at',
+        'therapist_change_responded_at',
+    ];
 
     protected $casts = [
         'appointment_date' => 'date:Y-m-d',
@@ -24,6 +57,8 @@ class UsersAppointments extends Model
         'paid_at' => 'datetime',
         'paymongo_checkout_expires_at' => 'datetime',
         'status' => AppointmentStatus::class,
+        'therapist_change_requested_at' => 'datetime',
+        'therapist_change_responded_at' => 'datetime',
     ];
 
     public function user()
@@ -48,5 +83,19 @@ class UsersAppointments extends Model
     public function walkInCustomer()
     {
         return $this->belongsTo(WalkInCustomer::class, 'walk_in_customer_id');
+    }
+
+    public function hasPendingTherapistChangeRequest(): bool
+    {
+        return $this->therapist_change_status === 'pending';
+    }
+
+    public function hasTherapistChangeRequest(): bool
+    {
+        return in_array(
+            $this->therapist_change_status,
+            ['pending', 'completed'],
+            true
+        );
     }
 }

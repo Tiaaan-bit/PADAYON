@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use App\Enums\Admin\Appointment\AppointmentStatus;
+use App\Actions\Appointment\RequestTherapistChange;
 
 class StaffAppointmentsController extends Controller
 {
@@ -37,7 +38,7 @@ class StaffAppointmentsController extends Controller
     public function cancel(UsersAppointments $appointment, StaffCancelAppointment $cancelAppointment): RedirectResponse
     {
         Gate::authorize('staff.appointment.cancel', $appointment);
-        
+
         if ($appointment->status === AppointmentStatus::CANCELLED) {
             return back()->with('error', 'Appointment is already cancelled.');
         }
@@ -45,5 +46,16 @@ class StaffAppointmentsController extends Controller
         $cancelAppointment->execute($appointment);
 
         return back()->with('success', 'Appointment cancelled successfully.');
+    }
+
+    public function requestTherapistChange(Request $request, UsersAppointments $appointment, RequestTherapistChange $requestTherapistChange): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+
+        $requestTherapistChange->execute($appointment, $validated['reason']);
+
+        return back()->with('success', 'Therapist change request sent to the customer successfully.');
     }
 }

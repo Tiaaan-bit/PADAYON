@@ -13,6 +13,16 @@
         showAppointmentModal: false,
         selectedAppointment: null,
     
+        showTherapistChangeModal: false,
+        therapistChangeAppointment: null,
+        therapistChangeReason: '',
+        availableTherapists: [],
+        selectedTherapistId: '',
+        loadingTherapists: false,
+        confirmingTherapistChange: false,
+        therapistChangeError: '',
+        csrfToken: @js(csrf_token()),
+    
         openAppointmentModal(appointment) {
             this.selectedAppointment = appointment;
             this.showAppointmentModal = true;
@@ -23,8 +33,99 @@
             this.showAppointmentModal = false;
             this.selectedAppointment = null;
             document.body.classList.remove('overflow-hidden');
+        },
+    
+        async openTherapistChangeModal(appointment) {
+            this.therapistChangeAppointment = appointment;
+            this.showTherapistChangeModal = true;
+            this.therapistChangeReason = '';
+            this.availableTherapists = [];
+            this.selectedTherapistId = '';
+            this.therapistChangeError = '';
+            this.loadingTherapists = true;
+    
+            document.body.classList.add('overflow-hidden');
+    
+            try {
+                const response = await fetch(appointment.therapistsUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+    
+                const data = await response.json();
+    
+                if (!response.ok) {
+                    throw new Error(data.message || 'Unable to load available therapists.');
+                }
+    
+                this.therapistChangeReason = data.reason || 'No reason provided.';
+                this.availableTherapists = data.therapists || [];
+    
+            } catch (error) {
+                this.therapistChangeError = error.message;
+            } finally {
+                this.loadingTherapists = false;
+            }
+        },
+    
+        closeTherapistChangeModal() {
+            if (this.confirmingTherapistChange) return;
+    
+            this.showTherapistChangeModal = false;
+            this.therapistChangeAppointment = null;
+            document.body.classList.remove('overflow-hidden');
+        },
+    
+        async confirmTherapistChange() {
+            if (!this.selectedTherapistId || this.confirmingTherapistChange) {
+                return;
+            }
+    
+            this.confirmingTherapistChange = true;
+            this.therapistChangeError = '';
+    
+            try {
+                const response = await fetch(this.therapistChangeAppointment.confirmUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        therapist_id: this.selectedTherapistId
+                    })
+                });
+    
+                const data = await response.json();
+    
+                if (!response.ok) {
+                    const validationMessage = data.errors ?
+                        Object.values(data.errors).flat()[0] :
+                        null;
+    
+                    throw new Error(validationMessage || data.message || 'Unable to confirm the therapist change.');
+                }
+    
+                window.location.reload();
+    
+            } catch (error) {
+                this.therapistChangeError = error.message;
+                this.confirmingTherapistChange = false;
+            }
         }
-    }" @keydown.escape.window="closeAppointmentModal()">
+    }"
+        @keydown.escape.window="
+    if (showTherapistChangeModal) {
+        closeTherapistChangeModal();
+    } else {
+        closeAppointmentModal();
+    }
+">
 
         <div class="mb-6">
 
@@ -284,19 +385,46 @@
                                     </td>
 
                                     {{-- THERAPIST --}}
-                                    <td class="px-5 py-4 border-b-2 border-[#849753]">
+                                    <td class="px-5 py-4 border-b-2 border-[#849753]" @click.stop>
 
-                                        <div class="flex items-center gap-3 min-w-0">
+                                        <div class="flex items-center gap-2 min-w-0">
 
                                             <div class="min-w-0">
-
                                                 <p class="font-semibold text-gray-800 wrap-break-word">
                                                     {{ $appointment->therapist?->name ?? 'N/A' }}
                                                 </p>
-
                                             </div>
 
+                                            @if ($appointment->therapist_change_status === 'pending')
+                                                <button type="button"
+                                                    title="A therapist change request is waiting for your response"
+                                                    aria-label="View therapist change request"
+                                                    @click.stop="openTherapistChangeModal({
+                    id: @js($appointment->id),
+                    therapistsUrl: @js(route('user.appointments.therapist-change.therapists', $appointment)),
+                    confirmUrl: @js(route('user.appointments.therapist-change.confirm', $appointment))
+                })"
+                                                    class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 hover:bg-amber-200 transition">
+                                                    <svg class="h-5 w-5" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M12 9v3.75m0 3.75h.008M10.29 3.86l-8.1 14.02A2 2 0 003.92 21h16.16a2 2 0 001.73-3.12l-8.1-14.02a2 2 0 00-3.42 0z" />
+                                                    </svg>
+                                                </button>
+                                            @endif
+
                                         </div>
+
+                                        @if ($appointment->therapist_change_status === 'pending')
+                                            <p class="mt-1 text-xs font-medium text-amber-700">
+                                                Change request pending
+                                            </p>
+                                        @elseif ($appointment->therapist_change_status === 'completed')
+                                            <p class="mt-1 text-xs font-medium text-green-700">
+                                                Therapist changed
+                                            </p>
+                                        @endif
 
                                     </td>
 
@@ -859,6 +987,229 @@
                         <button type="button" @click="closeAppointmentModal()"
                             class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50">
                             Close
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {{-- ================================================================ --}}
+        {{-- THERAPIST CHANGE REQUEST MODAL --}}
+        {{-- ================================================================ --}}
+
+        <div x-cloak x-show="showTherapistChangeModal" x-transition.opacity class="fixed inset-0 z-70 overflow-y-auto"
+            role="dialog" aria-modal="true" aria-labelledby="therapistChangeModalTitle"
+            @click.self="closeTherapistChangeModal()">
+            {{-- OVERLAY --}}
+            <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" @click="closeTherapistChangeModal()"></div>
+
+            <div class="relative min-h-screen flex items-center justify-center p-4">
+
+                <div class="relative w-full max-w-xl rounded-2xl bg-white shadow-2xl max-h-[90vh] overflow-y-auto"
+                    @click.stop>
+
+                    {{-- HEADER --}}
+                    <div
+                        class="sticky top-0 z-10 flex items-start justify-between border-b border-gray-100 bg-white px-6 py-5">
+
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wide text-[#849753]">
+                                Appointment Update
+                            </p>
+
+                            <h2 id="therapistChangeModalTitle" class="mt-1 text-xl font-bold text-gray-800">
+                                Therapist Change Request
+                            </h2>
+
+                            <p class="mt-1 text-sm text-gray-500">
+                                Appointment #
+                                <span x-text="therapistChangeAppointment?.id"></span>
+                            </p>
+                        </div>
+
+                        <button type="button" @click="closeTherapistChangeModal()" :disabled="confirmingTherapistChange"
+                            class="ml-4 text-3xl font-bold leading-none text-gray-400 hover:text-gray-700 disabled:opacity-50"
+                            aria-label="Close">
+                            &times;
+                        </button>
+
+                    </div>
+
+                    {{-- CONTENT --}}
+                    <div class="space-y-5 p-6">
+
+                        {{-- LOADING --}}
+                        <div x-show="loadingTherapists" class="py-10 text-center">
+
+                            <div
+                                class="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-[#849753]">
+                            </div>
+
+                            <p class="text-sm font-medium text-gray-600">
+                                Loading available therapists...
+                            </p>
+
+                        </div>
+
+                        <div x-show="!loadingTherapists" x-cloak class="space-y-5">
+
+                            {{-- REQUEST INFORMATION --}}
+                            <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
+
+                                <div class="mb-2 flex items-center gap-2">
+
+                                    <svg class="h-5 w-5 shrink-0 text-amber-600" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 9v3.75m0 3.75h.008M10.29 3.86l-8.1 14.02A2 2 0 003.92 21h16.16a2 2 0 001.73-3.12l-8.1-14.02a2 2 0 00-3.42 0z" />
+                                    </svg>
+
+                                    <h3 class="font-bold text-amber-800">
+                                        Staff Message
+                                    </h3>
+
+                                </div>
+
+                                <p class="text-sm leading-relaxed text-amber-900 whitespace-pre-line"
+                                    x-text="therapistChangeReason">
+                                </p>
+
+                            </div>
+
+                            {{-- INSTRUCTIONS --}}
+                            <div>
+                                <h3 class="font-bold text-gray-800">
+                                    Choose Your Replacement Therapist
+                                </h3>
+
+                                <p class="mt-1 text-sm text-gray-500">
+                                    Please select one of the available therapists assigned to your appointment week.
+                                </p>
+                            </div>
+
+                            {{-- ERROR MESSAGE --}}
+                            <div x-show="therapistChangeError" x-cloak
+                                class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                                x-text="therapistChangeError"></div>
+
+                            {{-- NO AVAILABLE THERAPISTS --}}
+                            <div x-show="availableTherapists.length === 0 && !therapistChangeError"
+                                class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-8 text-center">
+                                <svg class="mx-auto mb-3 h-10 w-10 text-gray-400" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                        d="M17 20h5v-2a3 3 0 00-5.196-2.032M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.196-2.032M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+
+                                <p class="font-semibold text-gray-700">
+                                    No Available Therapists
+                                </p>
+
+                                <p class="mt-1 text-sm text-gray-500">
+                                    There are currently no replacement therapists available for your appointment time.
+                                </p>
+
+                            </div>
+
+                            {{-- THERAPIST OPTIONS --}}
+                            <div x-show="availableTherapists.length > 0" class="space-y-3">
+
+                                <template x-for="therapist in availableTherapists" :key="therapist.id">
+
+                                    <label
+                                        class="flex cursor-pointer items-center gap-4 rounded-xl border-2 p-4 transition"
+                                        :class="String(selectedTherapistId) === String(therapist.id) ?
+                                            'border-[#849753] bg-[#849753]/5' :
+                                            'border-gray-200 hover:border-[#849753]'">
+
+                                        {{-- RADIO --}}
+                                        <input type="radio" name="replacement_therapist" :value="therapist.id"
+                                            x-model="selectedTherapistId"
+                                            class="h-4 w-4 border-gray-300 text-[#849753] focus:ring-[#849753]">
+
+                                        {{-- IMAGE --}}
+                                        <div
+                                            class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100">
+
+                                            <template x-if="therapist.image">
+                                                <img :src="'/storage/' + therapist.image" :alt="therapist.name"
+                                                    class="h-full w-full object-cover">
+                                            </template>
+
+                                            <template x-if="!therapist.image">
+                                                <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="1.5"
+                                                        d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m12-13a4 4 0 11-8 0 4 4 0 018 0z" />
+                                                </svg>
+                                            </template>
+
+                                        </div>
+
+                                        {{-- NAME --}}
+                                        <div class="min-w-0 flex-1">
+                                            <p class="font-semibold text-gray-800" x-text="therapist.name"></p>
+
+                                            <p class="mt-0.5 text-xs text-green-700">
+                                                Available for your appointment
+                                            </p>
+                                        </div>
+
+                                        {{-- SELECTED INDICATOR --}}
+                                        <span x-show="String(selectedTherapistId) === String(therapist.id)"
+                                            class="text-xs font-bold text-[#849753]">
+                                            Selected
+                                        </span>
+
+                                    </label>
+
+                                </template>
+
+                            </div>
+
+                            {{-- IMPORTANT NOTE --}}
+                            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+
+                                <p class="text-sm leading-relaxed text-gray-600">
+                                    <strong class="text-gray-800">Please note:</strong>
+                                    Only your therapist will change. Your appointment date, time, service, and payment
+                                    details will remain the same.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    {{-- FOOTER --}}
+                    <div
+                        class="sticky bottom-0 flex flex-col-reverse gap-3 border-t border-gray-100 bg-white px-6 py-4 sm:flex-row sm:justify-end">
+
+                        <button type="button" @click="closeTherapistChangeModal()" :disabled="confirmingTherapistChange"
+                            class="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+                            Close
+                        </button>
+
+                        <button type="button" @click="confirmTherapistChange()"
+                            :disabled="!selectedTherapistId || loadingTherapists || confirmingTherapistChange"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#849753] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#718343] disabled:cursor-not-allowed disabled:opacity-50">
+
+                            <svg x-show="confirmingTherapistChange" class="h-4 w-4 animate-spin" fill="none"
+                                viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                    stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z">
+                                </path>
+                            </svg>
+
+                            <span x-text="confirmingTherapistChange ? 'Confirming...' : 'Confirm Therapist'"></span>
+
                         </button>
 
                     </div>

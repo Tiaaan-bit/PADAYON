@@ -15,6 +15,9 @@ use App\Notifications\AppointmentRescheduledNotification;
 use App\Models\WebsiteSetting;
 use App\Models\TherapistWeeklyAssignment;
 use App\Models\Therapists;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use App\Notifications\TherapistChangeConfirmedNotification;
 
 class MyAppointmentController extends Controller
 {
@@ -394,5 +397,224 @@ class MyAppointmentController extends Controller
         $appointment->user?->notify(new AppointmentRescheduledNotification($appointment));
 
         return redirect()->route('user.my-appointments')->with('success', 'Appointment rescheduled successfully.');
+    }
+
+    /**
+     * Get available replacement therapists for a pending therapist-change request.
+     */
+    public function availableTherapistChangeTherapists(UsersAppointments $appointment)
+    {
+        abort_unless($appointment->user_id === Auth::id(), 403);
+
+        if ($appointment->therapist_change_status !== 'pending') {
+            return response()->json(
+                [
+                    'message' => 'There is no pending therapist change request for this appointment.',
+                ],
+                422,
+            );
+        }
+
+        $status = $appointment->status instanceof \BackedEnum ? $appointment->status->value : $appointment->status;
+
+        if (!in_array($status, [AppointmentStatus::PENDING->value, AppointmentStatus::CONFIRMED->value], true)) {
+            return response()->json(
+                [
+                    'message' => 'This appointment is no longer eligible for a therapist change.',
+                ],
+                422,
+            );
+        }
+
+        $timezone = 'Asia/Manila';
+
+        $appointmentDate = Carbon::parse($appointment->appointment_date, $timezone);
+        $appointmentRange = $this->getAppointmentRangeForReschedule($appointment);
+
+        if ($appointmentRange['start']->lessThanOrEqualTo(Carbon::now($timezone))) {
+            return response()->json(
+                [
+                    'message' => 'This appointment has already started or passed. A therapist change can no longer be requested.',
+                ],
+                422,
+            );
+        }
+
+        $weekNumber = (int) ceil($appointmentDate->day / 7);
+
+        // Only therapists assigned to the appointment's original week.
+        $assignedTherapistIds = TherapistWeeklyAssignment::query()->where('year', $appointmentDate->year)->where('month', $appointmentDate->month)->where('week_number', $weekNumber)->pluck('therapist_id');
+
+        $therapists = Therapists::query()
+            ->where('status', 'available')
+            ->whereIn('id', $assignedTherapistIds)
+            ->where('id', '!=', $appointment->therapist_id)
+            ->orderBy('name')
+            ->get(['id', 'name', 'image']);
+
+        $previousDate = $appointmentDate->copy()->subDay()->toDateString();
+        $currentDate = $appointmentDate->toDateString();
+
+        $availableTherapists = $therapists
+            ->filter(function ($therapist) use ($appointment, $appointmentRange, $previousDate, $currentDate) {
+                $existingAppointments = UsersAppointments::query()
+                    ->where('therapist_id', $therapist->id)
+                    ->where('id', '!=', $appointment->id)
+                    ->where(function ($query) use ($previousDate, $currentDate) {
+                        $query->whereDate('appointment_date', $previousDate)->orWhereDate('appointment_date', $currentDate);
+                    })
+                    ->whereNotIn('status', [AppointmentStatus::CANCELLED->value, AppointmentStatus::REJECTED->value, AppointmentStatus::FAILED->value, AppointmentStatus::NO_SHOW->value])
+                    ->get();
+
+                foreach ($existingAppointments as $existingAppointment) {
+                    $existingRange = $this->getAppointmentRangeForReschedule($existingAppointment);
+
+                    $hasOverlap = $appointmentRange['start']->lt($existingRange['end']) && $appointmentRange['end']->gt($existingRange['start']);
+
+                    if ($hasOverlap) {
+                        return false;
+                    }
+                }
+
+                return true;
+            })
+            ->values();
+
+        return response()->json([
+            'reason' => $appointment->therapist_change_reason,
+            'therapists' => $availableTherapists,
+        ]);
+    }
+
+    /**
+     * Confirm the customer's selected replacement therapist.
+     */
+    public function confirmTherapistChange(Request $request, UsersAppointments $appointment)
+    {
+        abort_unless($appointment->user_id === Auth::id(), 403);
+
+        $validated = $request->validate([
+            'therapist_id' => ['required', 'integer', 'exists:therapists,id'],
+        ]);
+
+        $timezone = 'Asia/Manila';
+
+        $newTherapist = DB::transaction(function () use ($appointment, $validated, $timezone) {
+            // Lock the appointment to prevent duplicate confirmations.
+            $lockedAppointment = UsersAppointments::query()->whereKey($appointment->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedAppointment->user_id !== Auth::id()) {
+                abort(403);
+            }
+
+            if ($lockedAppointment->therapist_change_status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'This therapist change request has already been answered.',
+                ]);
+            }
+
+            $status = $lockedAppointment->status instanceof \BackedEnum ? $lockedAppointment->status->value : $lockedAppointment->status;
+
+            if (!in_array($status, [AppointmentStatus::PENDING->value, AppointmentStatus::CONFIRMED->value], true)) {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'This appointment is no longer eligible for a therapist change.',
+                ]);
+            }
+
+            $appointmentDate = Carbon::parse($lockedAppointment->appointment_date, $timezone);
+            $appointmentRange = $this->getAppointmentRangeForReschedule($lockedAppointment);
+
+            if ($appointmentRange['start']->lessThanOrEqualTo(Carbon::now($timezone))) {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'This appointment has already started or passed.',
+                ]);
+            }
+
+            // Lock the therapist row so simultaneous confirmations for this
+            // therapist are serialized.
+            $therapist = Therapists::query()->whereKey($validated['therapist_id'])->lockForUpdate()->first();
+
+            if (!$therapist || $therapist->status !== 'available') {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'The selected therapist is no longer available. Please choose another therapist.',
+                ]);
+            }
+
+            if ((int) $therapist->id === (int) $lockedAppointment->therapist_id) {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'Please select a different therapist.',
+                ]);
+            }
+
+            // Verify the therapist is assigned to the appointment's exact week.
+            $weekNumber = (int) ceil($appointmentDate->day / 7);
+
+            $isAssigned = TherapistWeeklyAssignment::query()->where('therapist_id', $therapist->id)->where('year', $appointmentDate->year)->where('month', $appointmentDate->month)->where('week_number', $weekNumber)->exists();
+
+            if (!$isAssigned) {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'This therapist is not assigned to the appointment week.',
+                ]);
+            }
+
+            $previousDate = $appointmentDate->copy()->subDay()->toDateString();
+            $currentDate = $appointmentDate->toDateString();
+
+            // Recheck conflicts while the selected therapist is locked.
+            $existingAppointments = UsersAppointments::query()
+                ->where('therapist_id', $therapist->id)
+                ->where('id', '!=', $lockedAppointment->id)
+                ->where(function ($query) use ($previousDate, $currentDate) {
+                    $query->whereDate('appointment_date', $previousDate)->orWhereDate('appointment_date', $currentDate);
+                })
+                ->whereNotIn('status', [AppointmentStatus::CANCELLED->value, AppointmentStatus::REJECTED->value, AppointmentStatus::FAILED->value, AppointmentStatus::NO_SHOW->value])
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($existingAppointments as $existingAppointment) {
+                $existingRange = $this->getAppointmentRangeForReschedule($existingAppointment);
+
+                $hasOverlap = $appointmentRange['start']->lt($existingRange['end']) && $appointmentRange['end']->gt($existingRange['start']);
+
+                if ($hasOverlap) {
+                    throw ValidationException::withMessages([
+                        'therapist_id' => 'The selected therapist has another appointment during this time. Please choose another therapist.',
+                    ]);
+                }
+            }
+
+            // Only update the therapist-change fields.
+            $lockedAppointment->update([
+                'therapist_id' => $therapist->id,
+                'therapist_change_status' => 'completed',
+                'therapist_change_responded_at' => Carbon::now($timezone),
+            ]);
+
+            return $therapist;
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Send Therapist Change Confirmation Notification
+        |--------------------------------------------------------------------------
+        */
+
+        // Refresh the appointment after the transaction.
+        $appointment->refresh();
+
+        // Load the updated therapist and customer information.
+        $appointment->load(['user', 'service', 'therapist', 'addOn']);
+
+        // Send email, database, and SMS notification.
+        $appointment->user?->notify(new TherapistChangeConfirmedNotification($appointment));
+
+        return response()->json([
+            'message' => 'Your therapist has been changed successfully.',
+            'therapist' => [
+                'id' => $newTherapist->id,
+                'name' => $newTherapist->name,
+                'image' => $newTherapist->image,
+            ],
+        ]);
     }
 }

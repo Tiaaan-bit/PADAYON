@@ -401,15 +401,75 @@
                                         </td>
 
 
+
                                         {{-- THERAPIST --}}
+                                        <td class="px-5 py-4 text-gray-600 whitespace-nowrap border-b-2 border-[#849753]"
+                                            onclick="event.stopPropagation()">
 
-                                        <td
-                                            class="px-5 py-4 text-gray-600
-                                            whitespace-nowrap border-b-2 border-[#849753]">
+                                            <div class="space-y-2">
 
-                                            {{ $appointment->therapist->name ?? 'N/A' }}
+                                                <p class="font-semibold text-gray-800">
+                                                    {{ $appointment->therapist?->name ?? 'N/A' }}
+                                                </p>
 
+                                                {{-- CUSTOMER HAS NOT YET SELECTED A THERAPIST --}}
+                                                @if ($appointment->therapist_change_status === 'pending')
+                                                    <span
+                                                        class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                                                        <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                                        Awaiting Customer
+                                                    </span>
+
+                                                    {{-- CUSTOMER SUCCESSFULLY CHANGED THERAPIST --}}
+                                                @elseif ($appointment->therapist_change_status === 'completed')
+                                                    <button type="button" onclick="openTherapistChangeDetails(this)"
+                                                        data-appointment-id="{{ $appointment->id }}"
+                                                        data-therapist="{{ $appointment->therapist?->name ?? 'N/A' }}"
+                                                        data-reason="{{ $appointment->therapist_change_reason }}"
+                                                        data-requested="{{ $appointment->therapist_change_requested_at?->timezone('Asia/Manila')->format('M d, Y h:i A') ?? 'N/A' }}"
+                                                        data-responded="{{ $appointment->therapist_change_responded_at?->timezone('Asia/Manila')->format('M d, Y h:i A') ?? 'N/A' }}"
+                                                        class="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 transition hover:bg-green-100">
+
+                                                        <svg class="h-4 w-4" fill="none" stroke="currentColor"
+                                                            viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                                stroke-width="2" d="M5 13l4 4L19 7" />
+                                                        </svg>
+
+                                                        Therapist Changed
+
+                                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor"
+                                                            viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                                stroke-width="2" d="M9 5l7 7-7 7" />
+                                                        </svg>
+
+                                                    </button>
+
+                                                    {{-- STAFF CAN REQUEST A CHANGE --}}
+                                                @elseif (
+                                                    $appointment->user_id &&
+                                                        in_array($appointment->status, [AppointmentStatus::PENDING, AppointmentStatus::CONFIRMED], true))
+                                                    <button type="button" data-appointment-id="{{ $appointment->id }}"
+                                                        data-therapist="{{ $appointment->therapist?->name ?? 'N/A' }}"
+                                                        data-action="{{ route('staff.appointments.therapist-change.request', $appointment->id) }}"
+                                                        onclick="openTherapistChangeModal(this)"
+                                                        class="inline-flex items-center gap-1.5 rounded-lg bg-[#F4EDDB] px-3 py-1.5 text-xs font-semibold text-[#6F4E37] transition hover:bg-[#D6BB9E]">
+
+                                                        <svg class="h-4 w-4" fill="none" stroke="currentColor"
+                                                            viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                                stroke-width="2"
+                                                                d="M12 9v3m0 4h.01M10.3 3.86L1.82 18a2 2 0 001.7 3h16.96a2 2 0 001.7-3L13.7 3.86a2 2 0 00-1.7-3z" />
+                                                        </svg>
+
+                                                        Change Therapist
+                                                    </button>
+                                                @endif
+
+                                            </div>
                                         </td>
+
 
 
                                         {{-- APPOINTMENT TIME --}}
@@ -1361,11 +1421,285 @@
 
     </div>
 
+
+    {{-- ================================================================ --}}
+    {{-- THERAPIST CHANGE REQUEST MODAL --}}
+    {{-- ================================================================ --}}
+
+    <div id="therapistChangeModal" class="hidden fixed inset-0 z-110 overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeTherapistChangeModal()"></div>
+
+        <div class="relative min-h-screen flex items-center justify-center p-4">
+
+            <div class="w-full max-w-lg rounded-2xl bg-white shadow-2xl" onclick="event.stopPropagation()">
+
+                <div class="border-b border-gray-100 px-6 py-5">
+                    <div class="flex items-start justify-between gap-4">
+
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wide text-[#849753]">
+                                Customer Notification
+                            </p>
+
+                            <h2 class="mt-1 text-xl font-bold text-gray-800">
+                                Request Therapist Change
+                            </h2>
+
+                            <p class="mt-1 text-sm text-gray-500">
+                                Appointment #<span id="therapistChangeAppointmentId">--</span>
+                            </p>
+                        </div>
+
+                        <button type="button" onclick="closeTherapistChangeModal()"
+                            class="text-2xl font-bold leading-none text-gray-400 hover:text-gray-700">
+                            &times;
+                        </button>
+
+                    </div>
+                </div>
+
+                <form id="therapistChangeForm" method="POST" onsubmit="submitTherapistChangeRequest(event)"
+                    class="p-6">
+                    @csrf
+
+                    <div class="mb-5 rounded-xl border border-gray-200 bg-gray-50 p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                            Currently Assigned Therapist
+                        </p>
+
+                        <p id="therapistChangeCurrentTherapist" class="mt-1 font-semibold text-gray-800">
+                            N/A
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="therapistChangeReason" class="mb-2 block text-sm font-semibold text-gray-700">
+                            Reason for Therapist Change
+                        </label>
+
+                        <textarea id="therapistChangeReason" name="reason" rows="4" minlength="5" maxlength="1000" required
+                            placeholder="Explain why this appointment requires a therapist change..."
+                            class="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20"></textarea>
+
+                        <p class="mt-1 text-xs text-gray-400">
+                            The customer will receive this explanation and can choose an eligible replacement therapist.
+                        </p>
+                    </div>
+
+                    <div class="mt-6 flex gap-3">
+
+                        <button type="button" onclick="closeTherapistChangeModal()"
+                            class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-100">
+                            Cancel
+                        </button>
+
+                        <button id="submitTherapistChangeButton" type="submit"
+                            class="flex-1 rounded-lg bg-[#849753] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6F4E37]">
+                            Send Request
+                        </button>
+
+                    </div>
+
+                    <div id="therapistChangeLoading" class="hidden mt-5 text-center">
+                        <div class="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-[#849753]">
+                        </div>
+
+                        <p class="mt-2 text-sm text-gray-500">
+                            Sending therapist change request...
+                        </p>
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+    </div>
+
+    {{-- ================================================================ --}}
+    {{-- THERAPIST CHANGE DETAILS MODAL --}}
+    {{-- ================================================================ --}}
+
+    <div id="therapistChangeDetailsModal" class="hidden fixed inset-0 z-120 overflow-y-auto" role="dialog"
+        aria-modal="true">
+
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeTherapistChangeDetails()">
+        </div>
+
+        <div class="relative min-h-screen flex items-center justify-center p-4">
+
+            <div class="w-full max-w-lg rounded-2xl bg-white shadow-2xl" onclick="event.stopPropagation()">
+
+                {{-- HEADER --}}
+                <div class="border-b border-gray-100 px-6 py-5">
+
+                    <div class="flex items-start justify-between gap-4">
+
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wide text-green-600">
+                                Customer Confirmation
+                            </p>
+
+                            <h2 class="mt-1 text-xl font-bold text-gray-800">
+                                Therapist Reassigned
+                            </h2>
+
+                            <p class="mt-1 text-sm text-gray-500">
+                                Appointment #<span id="changedAppointmentId">--</span>
+                            </p>
+                        </div>
+
+                        <button type="button" onclick="closeTherapistChangeDetails()"
+                            class="text-2xl font-bold leading-none text-gray-400 hover:text-gray-700">
+                            &times;
+                        </button>
+
+                    </div>
+
+                </div>
+
+                {{-- CONTENT --}}
+                <div class="space-y-5 p-6">
+
+                    <div class="rounded-xl border border-green-200 bg-green-50 p-4">
+
+                        <div class="flex items-center gap-2">
+
+                            <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+
+                            </svg>
+
+                            <p class="font-semibold text-green-800">
+                                Customer successfully selected a new therapist.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    {{-- NEW THERAPIST --}}
+                    <div class="rounded-xl bg-gray-50 p-4">
+
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                            Currently Assigned Therapist
+                        </p>
+
+                        <p id="changedTherapistName" class="mt-2 text-lg font-bold text-gray-800">
+                            N/A
+                        </p>
+
+                    </div>
+
+                    {{-- REASON --}}
+                    <div>
+
+                        <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                            Original Reason for Therapist Change
+                        </p>
+
+                        <div class="rounded-xl border border-gray-200 bg-white p-4">
+
+                            <p id="changedTherapistReason"
+                                class="whitespace-pre-line text-sm leading-relaxed text-gray-700">
+                                N/A
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    {{-- TIMESTAMPS --}}
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                        <div class="rounded-xl bg-gray-50 p-4">
+
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                Request Sent
+                            </p>
+
+                            <p id="changedRequestedAt" class="mt-2 text-sm font-semibold text-gray-800">
+                                N/A
+                            </p>
+
+                        </div>
+
+                        <div class="rounded-xl bg-gray-50 p-4">
+
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                Customer Responded
+                            </p>
+
+                            <p id="changedRespondedAt" class="mt-2 text-sm font-semibold text-gray-800">
+                                N/A
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {{-- FOOTER --}}
+                <div class="flex justify-end border-t border-gray-100 px-6 py-4">
+
+                    <button type="button" onclick="closeTherapistChangeDetails()"
+                        class="rounded-lg bg-[#849753] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6F4E37]">
+                        Close
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
 @endsection
 
 
 @push('scripts')
     <script>
+        // ============================================================
+        // THERAPIST CHANGE DETAILS MODAL
+        // ============================================================
+
+        const therapistChangeDetailsModal =
+            document.getElementById('therapistChangeDetailsModal');
+
+        function openTherapistChangeDetails(button) {
+
+            document.getElementById('changedAppointmentId').textContent =
+                button.dataset.appointmentId;
+
+            document.getElementById('changedTherapistName').textContent =
+                button.dataset.therapist;
+
+            document.getElementById('changedTherapistReason').textContent =
+                button.dataset.reason || 'No reason provided.';
+
+            document.getElementById('changedRequestedAt').textContent =
+                button.dataset.requested || 'N/A';
+
+            document.getElementById('changedRespondedAt').textContent =
+                button.dataset.responded || 'N/A';
+
+            therapistChangeDetailsModal.classList.remove('hidden');
+
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeTherapistChangeDetails() {
+
+            therapistChangeDetailsModal.classList.add('hidden');
+
+            document.body.classList.remove('overflow-hidden');
+        }
         // ============================================================
         // GET MODAL
         // ============================================================
@@ -1857,5 +2191,87 @@
 
             }
         );
+
+
+        // ============================================================
+        // THERAPIST CHANGE REQUEST MODAL
+        // ============================================================
+
+        const therapistChangeModal = document.getElementById('therapistChangeModal');
+
+        function openTherapistChangeModal(button) {
+
+            const appointmentId = button.dataset.appointmentId;
+            const therapist = button.dataset.therapist;
+            const action = button.dataset.action;
+
+            document.getElementById('therapistChangeAppointmentId').textContent = appointmentId;
+
+            document.getElementById('therapistChangeCurrentTherapist').textContent = therapist;
+
+            document.getElementById('therapistChangeForm').action = action;
+
+            document.getElementById('therapistChangeReason').value = '';
+
+            document.getElementById('therapistChangeForm').querySelectorAll('button').forEach(button => {
+                button.disabled = false;
+            });
+
+            document.getElementById('therapistChangeLoading').classList.add('hidden');
+
+            therapistChangeModal.classList.remove('hidden');
+
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeTherapistChangeModal() {
+
+            therapistChangeModal.classList.add('hidden');
+
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function submitTherapistChangeRequest(event) {
+
+            const form = event.target;
+
+            if (!form.reportValidity()) {
+                event.preventDefault();
+                return;
+            }
+
+            document.getElementById('therapistChangeLoading').classList.remove('hidden');
+
+            const submitButton = document.getElementById('submitTherapistChangeButton');
+
+            submitButton.disabled = true;
+            submitButton.textContent = 'Sending...';
+
+            form.querySelectorAll('button[type="button"]').forEach(button => {
+                button.disabled = true;
+            });
+
+            // Allow the browser to submit the form normally.
+        }
+
+        // Close request modal with Escape
+        document.addEventListener('keydown', function(event) {
+
+            if (event.key === 'Escape' && !therapistChangeModal.classList.contains('hidden')) {
+                closeTherapistChangeModal();
+            }
+
+        });
+
+        document.addEventListener('keydown', function(event) {
+
+            if (
+                event.key === 'Escape' &&
+                !therapistChangeDetailsModal.classList.contains('hidden')
+            ) {
+                closeTherapistChangeDetails();
+            }
+
+        });
     </script>
 @endpush
