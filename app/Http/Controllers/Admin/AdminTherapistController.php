@@ -9,11 +9,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\TherapistStoreRequest;
 use App\Http\Requests\Admin\TherapistUpdateRequest;
 use App\Models\Therapists;
+use App\Models\UsersAppointments;
 use App\Repositories\Admin\Therapist\TherapistRepositoryInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Carbon\Carbon;
 
 class AdminTherapistController extends Controller
 {
@@ -29,7 +32,7 @@ class AdminTherapistController extends Controller
         ]);
     }
 
-    public function feedback(Therapists $therapist, TherapistRepositoryInterface $therapists): \Illuminate\Http\JsonResponse
+    public function feedback(Therapists $therapist, TherapistRepositoryInterface $therapists): JsonResponse
     {
         Gate::authorize('view', $therapist);
 
@@ -68,6 +71,82 @@ class AdminTherapistController extends Controller
                     ];
                 })
                 ->values(),
+        ]);
+    }
+
+    /**
+     * Display all appointments assigned to a specific therapist.
+     */
+    public function bookings(Therapists $therapist): JsonResponse
+    {
+        Gate::authorize('view', $therapist);
+
+        $appointments = UsersAppointments::query()
+            ->with(['user:id,name', 'walkInCustomer:id,name,registered_user_id', 'walkInCustomer.registeredUser:id,name', 'service:id,name'])
+            ->where('therapist_id', $therapist->id)
+            ->orderByDesc('appointment_date')
+            ->orderByDesc('appointment_time')
+            ->get();
+
+        $statusLabels = [
+            'pending' => 'Pending',
+            'confirm' => 'Confirmed',
+            'rejected' => 'Rejected',
+            'cancelled' => 'Cancelled',
+            'no show' => 'No Show',
+            'failed' => 'Failed',
+        ];
+
+        $statusColors = [
+            'pending' => 'bg-yellow-50 text-yellow-700',
+            'confirm' => 'bg-green-50 text-green-700',
+            'rejected' => 'bg-red-50 text-red-700',
+            'cancelled' => 'bg-gray-100 text-gray-700',
+            'no show' => 'bg-orange-50 text-orange-700',
+            'failed' => 'bg-red-50 text-red-700',
+        ];
+
+        $bookings = $appointments->map(function ($appointment) use ($statusLabels, $statusColors) {
+            // Get the stored string value, even though status is enum-cast.
+            $status = $appointment->getRawOriginal('status') ?? '';
+
+            $customerName = $appointment->user?->name ?? ($appointment->walkInCustomer?->registeredUser?->name ?? ($appointment->walkInCustomer?->name ?? 'Walk-in Customer'));
+
+            $startTime = $appointment->appointment_time ? Carbon::parse($appointment->appointment_time)->format('g:i A') : 'N/A';
+
+            $endTime = $appointment->appointment_end_time ? Carbon::parse($appointment->appointment_end_time)->format('g:i A') : null;
+
+            $paymentStatus = $appointment->payment_status;
+
+            return [
+                'id' => $appointment->id,
+
+                'customer_name' => $customerName,
+
+                'date' => $appointment->appointment_date ? $appointment->appointment_date->format('F d, Y') : 'N/A',
+
+                'time' => $endTime ? "{$startTime} - {$endTime}" : $startTime,
+
+                'service' => $appointment->service?->name ?? 'N/A',
+
+                'status' => $statusLabels[$status] ?? ucfirst(str_replace('_', ' ', $status)),
+
+                'status_color' => $statusColors[$status] ?? 'bg-gray-100 text-gray-700',
+
+                'payment' => $paymentStatus ? ucfirst(str_replace('_', ' ', $paymentStatus)) : 'N/A',
+                'price' => '₱' . number_format((float) $appointment->service_price + (float) $appointment->addons_price, 2),
+            ];
+        });
+
+        return response()->json([
+            'therapist' => [
+                'id' => $therapist->id,
+                'name' => $therapist->name,
+            ],
+
+            'total_bookings' => $bookings->count(),
+
+            'bookings' => $bookings->values(),
         ]);
     }
 

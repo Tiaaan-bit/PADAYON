@@ -18,6 +18,12 @@
                 showAddModal: false,
                 showEditModal: false,
                 showFeedbackModal: false,
+                showBookingsModal: false,
+                bookingsTherapistName: '',
+                bookingsList: [],
+                bookingsTotal: 0,
+                bookingsLoading: false,
+                bookingsError: '',
             
                 therapistId: null,
             
@@ -127,11 +133,58 @@
                     }
                 },
             
+                showBookingsModal: false,
+                bookingsTherapistName: '',
+                bookingsList: [],
+                bookingsTotal: 0,
+                bookingsLoading: false,
+                bookingsError: '',
+            
+                async openBookingsModal(therapistId, therapistName) {
+                    this.showBookingsModal = true;
+                    this.bookingsTherapistName = therapistName;
+                    this.bookingsList = [];
+                    this.bookingsTotal = 0;
+                    this.bookingsError = '';
+                    this.bookingsLoading = true;
+            
+                    try {
+                        const url = '{{ route('admin.therapist.bookings', ['therapist' => '__THERAPIST_ID__']) }}'
+                            .replace('__THERAPIST_ID__', therapistId);
+            
+                        const response = await fetch(url, {
+                            method: 'GET',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                        });
+            
+                        if (!response.ok) {
+                            throw new Error('Unable to load therapist bookings.');
+                        }
+            
+                        const data = await response.json();
+            
+                        this.bookingsTherapistName = data.therapist?.name ?? therapistName;
+                        this.bookingsList = Array.isArray(data.bookings) ? data.bookings : [];
+                        this.bookingsTotal = data.total_bookings ?? this.bookingsList.length;
+            
+                    } catch (error) {
+                        console.error('Bookings error:', error);
+                        this.bookingsError = error.message || 'Something went wrong while loading bookings.';
+                    } finally {
+                        this.bookingsLoading = false;
+                    }
+                },
+            
             
                 closeModals() {
                     this.showAddModal = false;
                     this.showEditModal = false;
                     this.showFeedbackModal = false;
+                    this.showBookingsModal = false;
+            
                 },
             
                 overallFeedback: {
@@ -407,7 +460,7 @@
 
                                         @if ($therapist->image)
                                             <img src="{{ asset('storage/' . $therapist->image) }}"
-                                                alt="{{ $therapist->name }}" class="w-full h-full object-cover">
+                                                alt="{{ $therapist->name }}" class="w-full h-full object-fill">
                                         @else
                                             <div class="w-full h-full flex items-center justify-center">
 
@@ -484,12 +537,17 @@
 
 
                                         {{-- Actions --}}
+                                        <div class="flex items-center justify-center gap-2">
 
-                                        <div class="flex items-center gap-2">
-
+                                            {{-- Bookings --}}
+                                            <button type="button"
+                                                @click="openBookingsModal({{ $therapist->id }}, @js($therapist->name))"
+                                                class="text-xs font-semibold px-3 py-2 rounded-lg bg-[#849753] text-white hover:bg-[#6F4E37] transition duration-200">
+                                                <i class="fas fa-calendar-check mr-1"></i>
+                                                Bookings
+                                            </button>
 
                                             {{-- Modify --}}
-
                                             <button type="button"
                                                 @click="openEditModal({{ \Illuminate\Support\Js::from([
                                                     'id' => $therapist->id,
@@ -500,40 +558,28 @@
                                                     'status' => $therapist->status,
                                                     'image' => $therapist->image,
                                                 ]) }})"
-                                                class="flex-1 text-xs font-semibold px-3 py-2 rounded-lg bg-[#849753] text-white  hover:bg-[#6F4E37] transition">
-
+                                                class="text-xs font-semibold px-3 py-2 rounded-lg bg-[#849753] text-white hover:bg-[#6F4E37] transition">
                                                 Update
-
                                             </button>
 
                                             {{-- Feedback --}}
                                             <button type="button"
-                                                @click="openFeedbackModal(
-        {{ $therapist->id }},
-        @js($therapist->name)
-    )"
-                                                class="flex-1 text-xs font-semibold px-3 py-2 rounded-lg bg-[#849753] text-white  hover:bg-[#6F4E37] transition">
+                                                @click="openFeedbackModal({{ $therapist->id }}, @js($therapist->name))"
+                                                class="text-xs font-semibold px-3 py-2 rounded-lg bg-[#849753] text-white hover:bg-[#6F4E37] transition">
                                                 Feedback
                                             </button>
 
-
                                             {{-- Delete --}}
-
                                             <form method="POST"
-                                                action="{{ route('admin.therapist.destroy', $therapist) }}" class="flex-1">
-
+                                                action="{{ route('admin.therapist.destroy', $therapist) }}">
                                                 @csrf
-
                                                 @method('DELETE')
 
                                                 <button type="submit"
                                                     onclick="return confirm('Delete {{ addslashes($therapist->name) }}? This cannot be undone.')"
-                                                    class="w-full text-xs font-semibold px-3 py-2 rounded-lg bg-[#6F4E37] text-white hover:bg-red-600 transition">
-
+                                                    class="text-xs font-semibold px-3 py-2 rounded-lg bg-[#6F4E37] text-white hover:bg-red-600 transition">
                                                     Delete
-
                                                 </button>
-
                                             </form>
 
                                         </div>
@@ -836,6 +882,200 @@
 
                     </div>
 
+                </div>
+
+
+
+                {{-- ====================================================== --}}
+                {{-- THERAPIST BOOKINGS MODAL --}}
+                {{-- ====================================================== --}}
+
+                <div x-cloak x-show="showBookingsModal" x-transition.opacity
+                    @keydown.escape.window="showBookingsModal = false"
+                    class="fixed inset-0 z-100 flex items-center justify-center p-3 sm:p-5" style="display: none;">
+                    {{-- BACKDROP --}}
+                    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="showBookingsModal = false"></div>
+
+                    {{-- MODAL --}}
+                    <div x-show="showBookingsModal" x-transition
+                        class="relative w-full max-w-6xl max-h-[90vh] flex flex-col
+               overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+                        {{-- HEADER --}}
+                        <div
+                            class="flex items-center justify-between gap-4
+                    px-5 py-4 sm:px-6 border-b border-gray-100">
+
+                            <div>
+                                <h2 class="text-lg sm:text-xl font-bold text-gray-800">
+                                    Therapist Bookings
+                                </h2>
+
+                                <p class="mt-1 text-sm text-gray-500">
+                                    <span class="font-semibold text-[#849753]" x-text="bookingsTherapistName">
+                                    </span>
+                                </p>
+                            </div>
+
+                            <button type="button" @click="showBookingsModal = false"
+                                class="flex items-center justify-center w-9 h-9
+                       rounded-full text-gray-500 hover:bg-gray-100
+                       hover:text-gray-800 transition">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+
+                        {{-- TOTAL BOOKINGS --}}
+                        <div class="px-5 py-3 sm:px-6 bg-[#F8F6F2] border-b border-gray-100">
+                            <div class="flex items-center gap-2 text-sm text-gray-600">
+                                <i class="fas fa-calendar-alt text-[#849753]"></i>
+
+                                <span>
+                                    Total bookings:
+                                    <strong class="text-gray-800" x-text="bookingsTotal">
+                                    </strong>
+                                </span>
+                            </div>
+                        </div>
+
+                        {{-- MODAL BODY --}}
+                        <div class="flex-1 overflow-y-auto p-5 sm:p-6">
+
+                            {{-- LOADING --}}
+                            <div x-show="bookingsLoading" class="flex flex-col items-center justify-center py-16">
+                                <div
+                                    class="w-10 h-10 border-4 border-gray-200
+                            border-t-[#849753] rounded-full animate-spin">
+                                </div>
+
+                                <p class="mt-4 text-sm text-gray-500">
+                                    Loading therapist bookings...
+                                </p>
+                            </div>
+
+                            {{-- ERROR --}}
+                            <div x-show="!bookingsLoading && bookingsError"
+                                class="rounded-xl border border-red-200 bg-red-50
+                       p-5 text-center">
+                                <i class="fas fa-exclamation-circle text-2xl text-red-500"></i>
+
+                                <p class="mt-2 text-sm font-medium text-red-700" x-text="bookingsError">
+                                </p>
+
+                                <button type="button" @click="showBookingsModal = false"
+                                    class="mt-4 rounded-lg bg-red-600 px-4 py-2
+                           text-sm font-semibold text-white hover:bg-red-700">
+                                    Close
+                                </button>
+                            </div>
+
+                            {{-- EMPTY STATE --}}
+                            <div x-show="!bookingsLoading && !bookingsError && bookingsList.length === 0"
+                                class="flex flex-col items-center justify-center py-16 text-center">
+                                <div
+                                    class="flex items-center justify-center w-16 h-16
+                            rounded-full bg-[#F4EDDB]">
+                                    <i class="fas fa-calendar-times text-2xl text-[#849753]"></i>
+                                </div>
+
+                                <h3 class="mt-4 text-base font-bold text-gray-800">
+                                    No Bookings Found
+                                </h3>
+
+                                <p class="mt-1 text-sm text-gray-500">
+                                    This therapist does not have any assigned appointments yet.
+                                </p>
+                            </div>
+
+                            {{-- BOOKINGS TABLE --}}
+                            <div x-show="!bookingsLoading && !bookingsError && bookingsList.length > 0"
+                                class="overflow-x-auto rounded-xl border border-gray-200">
+                                <table class="w-full min-w-212.5 text-left">
+
+                                    <thead class="bg-[#F8F6F2]">
+                                        <tr class="text-xs uppercase tracking-wider text-gray-500">
+                                            <th class="px-4 py-4 font-semibold">Customer</th>
+                                            <th class="px-4 py-4 font-semibold">Service</th>
+                                            <th class="px-4 py-4 font-semibold">Date</th>
+                                            <th class="px-4 py-4 font-semibold">Time</th>
+                                            <th class="px-4 py-4 font-semibold">Price</th>
+                                            <th class="px-4 py-4 font-semibold">Status</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody class="divide-y divide-gray-100">
+
+                                        <template x-for="booking in bookingsList" :key="booking.id">
+                                            <tr class="hover:bg-gray-50 transition">
+
+                                                {{-- CUSTOMER --}}
+                                                <td class="px-4 py-4">
+                                                    <div class="flex items-center gap-2">
+                                                        <div>
+                                                            <p class="text-sm font-semibold text-gray-800"
+                                                                x-text="booking.customer_name">
+                                                            </p>
+
+                                                            <p class="text-xs text-gray-400">
+                                                                Booking #<span x-text="booking.id"></span>
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {{-- SERVICE --}}
+                                                <td class="px-4 py-4 text-sm font-medium text-gray-700"
+                                                    x-text="booking.service">
+                                                </td>
+
+                                                {{-- DATE --}}
+                                                <td class="px-4 py-4 text-sm text-gray-600 whitespace-nowrap"
+                                                    x-text="booking.date">
+                                                </td>
+
+                                                {{-- TIME --}}
+                                                <td class="px-4 py-4 text-sm text-gray-600 whitespace-nowrap"
+                                                    x-text="booking.time">
+                                                </td>
+
+                                                {{-- PRICE --}}
+                                                <td class="px-4 py-4 text-sm font-semibold text-gray-800 whitespace-nowrap"
+                                                    x-text="booking.price">
+                                                </td>
+
+                                                {{-- STATUS --}}
+                                                <td class="px-4 py-4">
+                                                    <span
+                                                        class="inline-flex items-center rounded-full px-3 py-1
+                                   text-xs font-semibold whitespace-nowrap"
+                                                        :class="booking.status_color" x-text="booking.status">
+                                                    </span>
+                                                </td>
+
+                                            </tr>
+                                        </template>
+
+                                    </tbody>
+                                </table>
+                            </div>
+
+                        </div>
+
+                        {{-- FOOTER --}}
+                        <div
+                            class="flex justify-end border-t border-gray-100
+                    bg-gray-50 px-5 py-4 sm:px-6">
+
+                            <button type="button" @click="showBookingsModal = false"
+                                class="rounded-lg bg-[#849753] px-6 py-2.5
+                       text-sm font-semibold text-white
+                       hover:bg-[#6F4E37] transition">
+                                Close
+                            </button>
+
+                        </div>
+
+                    </div>
                 </div>
 
 
@@ -1405,20 +1645,20 @@
 
                                                         <path
                                                             d="M9.049 2.927c.3-.921
-                                                                                                                                                                                                                                                1.603-.921 1.902 0l1.07
-                                                                                                                                                                                                                                                3.292a1 1 0 00.95.69h3.462
-                                                                                                                                                                                                                                                c.969 0 1.371 1.24.588
-                                                                                                                                                                                                                                                1.81l-2.8 2.034a1 1 0
-                                                                                                                                                                                                                                                00-.364 1.118l1.07 3.292
-                                                                                                                                                                                                                                                c.3.921-.755 1.688-1.538
-                                                                                                                                                                                                                                                1.118l-2.8-2.034a1 1
-                                                                                                                                                                                                                                                0 00-1.176 0l-2.8 2.034
-                                                                                                                                                                                                                                                c-.783.57-1.838-.197-1.538
-                                                                                                                                                                                                                                                -1.118l1.07-3.292a1 1
-                                                                                                                                                                                                                                                0 00-.364-1.118L2.98
-                                                                                                                                                                                                                                                8.72c-.783-.57-.38-1.81.588
-                                                                                                                                                                                                                                                -1.81H7.03a1 1 0 00.95-.69
-                                                                                                                                                                                                                                                l1.07-3.292z" />
+                                                                                                                                                                                                                                                                                                                                    1.603-.921 1.902 0l1.07
+                                                                                                                                                                                                                                                                                                                                    3.292a1 1 0 00.95.69h3.462
+                                                                                                                                                                                                                                                                                                                                    c.969 0 1.371 1.24.588
+                                                                                                                                                                                                                                                                                                                                    1.81l-2.8 2.034a1 1 0
+                                                                                                                                                                                                                                                                                                                                    00-.364 1.118l1.07 3.292
+                                                                                                                                                                                                                                                                                                                                    c.3.921-.755 1.688-1.538
+                                                                                                                                                                                                                                                                                                                                    1.118l-2.8-2.034a1 1
+                                                                                                                                                                                                                                                                                                                                    0 00-1.176 0l-2.8 2.034
+                                                                                                                                                                                                                                                                                                                                    c-.783.57-1.838-.197-1.538
+                                                                                                                                                                                                                                                                                                                                    -1.118l1.07-3.292a1 1
+                                                                                                                                                                                                                                                                                                                                    0 00-.364-1.118L2.98
+                                                                                                                                                                                                                                                                                                                                    8.72c-.783-.57-.38-1.81.588
+                                                                                                                                                                                                                                                                                                                                    -1.81H7.03a1 1 0 00.95-.69
+                                                                                                                                                                                                                                                                                                                                    l1.07-3.292z" />
 
                                                     </svg>
 
