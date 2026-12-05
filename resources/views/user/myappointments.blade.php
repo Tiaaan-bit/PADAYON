@@ -151,7 +151,7 @@
 
         {{-- FILTERS --}}
         <form method="GET" action="{{ route('user.my-appointments') }}"
-            class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
+            class="bg-white rounded-2xl  border-4 border-[#849753] shadow-sm p-4 sm:p-5 mb-6">
 
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
 
@@ -230,7 +230,7 @@
         </form>
 
         {{-- APPOINTMENT TABLE --}}
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="bg-white rounded-2xl  border-4 border-[#849753] shadow-sm overflow-hidden">
 
             <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
 

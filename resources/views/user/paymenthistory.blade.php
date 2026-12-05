@@ -56,7 +56,7 @@
         {{-- FILTERS --}}
         {{-- ====================================================== --}}
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
+        <div class="bg-white rounded-xl shadow-sm  border-4 border-[#849753] p-4 mb-6">
 
             <form method="GET" action="{{ route('user.payment-history') }}"
                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -154,7 +154,7 @@
         {{-- PAYMENT RECORDS --}}
         {{-- ====================================================== --}}
 
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="bg-white rounded-2xl  border-4 border-[#849753] shadow-sm overflow-hidden">
 
             {{-- Table Header --}}
             <div

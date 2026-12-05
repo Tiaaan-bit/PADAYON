@@ -71,22 +71,157 @@
                 </svg>
             </button>
 
+
+
             {{-- NOTIFICATIONS --}}
-            <a href="{{ route('user.notifications') }}" wire:navigate aria-label="Notifications"
-                class="relative hidden md:flex items-center justify-center
-           w-10 h-10 rounded-full
-           text-[#6F4E37] hover:bg-[#849753]/10
-           transition-all">
+            <div x-data="{ notificationOpen: false }" class="relative hidden md:block">
 
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2z" />
-                    <path d="M18 16H6l1.2-1.2A2 2 0 008 13.4V10a4 4 0 118 0v3.4a2 2 0 00.8 1.4L18 16z" />
-                </svg>
+                {{-- NOTIFICATION BELL --}}
+                <button type="button" @click="notificationOpen = !notificationOpen"
+                    @click.outside="notificationOpen = false" @keydown.escape.window="notificationOpen = false"
+                    :aria-expanded="notificationOpen" aria-label="Notifications"
+                    class="relative flex items-center justify-center
+               w-10 h-10 rounded-full
+               text-[#6F4E37] hover:bg-[#849753]/10
+               transition-all">
 
-                @if (auth()->user()->unreadNotifications->count() > 0)
-                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
-                @endif
-            </a>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2z" />
+                        <path d="M18 16H6l1.2-1.2A2 2 0 008 13.4V10a4 4 0 118 0v3.4a2 2 0 00.8 1.4L18 16z" />
+                    </svg>
+
+                    {{-- UNREAD INDICATOR --}}
+                    @if (auth()->user()->unreadNotifications()->exists())
+                        <span
+                            class="absolute top-1.5 right-1.5
+                         w-2 h-2 rounded-full bg-red-500
+                         ring-2 ring-[#D6BB9E]">
+                        </span>
+                    @endif
+
+                </button>
+
+                {{-- NOTIFICATION DROPDOWN --}}
+                <div x-cloak x-show="notificationOpen" x-transition.origin.top.right
+                    class="absolute right-0 top-full mt-2
+               w-80 max-w-[calc(100vw-24px)]
+               bg-white rounded-xl
+               border border-gray-200
+               shadow-xl z-50 overflow-hidden">
+
+                    {{-- DROPDOWN HEADER --}}
+                    <div class="px-3 py-3 border-b border-gray-100">
+
+                        <div class="flex items-center justify-between">
+
+                            <h3 class="text-xs font-bold text-gray-800">
+                                Notifications
+                            </h3>
+
+                            <span
+                                class="text-[10px] font-medium px-2 py-0.5
+                             rounded-full bg-[#849753]/10 text-[#849753]">
+                                {{ auth()->user()->unreadNotifications()->count() }} unread
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    {{-- NOTIFICATION LIST --}}
+                    <div class="max-h-80 overflow-y-auto divide-y divide-gray-100">
+
+                        @forelse (auth()->user()->notifications()->latest()->take(5)->get() as $notification)
+                            <div
+                                class="px-3 py-2.5
+                    {{ $notification->read_at ? 'bg-white' : 'bg-[#849753]/5' }}">
+
+                                {{-- TITLE --}}
+                                <div class="flex items-start gap-1.5 mb-1">
+
+                                    @if (!$notification->read_at)
+                                        <span
+                                            class="w-1.5 h-1.5 mt-1.5 rounded-full
+                                         bg-[#849753] shrink-0"></span>
+                                    @endif
+
+                                    <p class="text-xs font-semibold text-gray-800 leading-snug">
+                                        #{{ $notification->data['appointment_id'] ?? 'Notification' }}
+                                        -
+                                        {{ $notification->data['title'] ?? 'Notification' }}
+                                    </p>
+
+                                </div>
+
+                                {{-- MESSAGE --}}
+                                <p class="text-[11px] text-gray-600 mb-1.5 leading-relaxed">
+                                    {{ $notification->data['message'] ?? '' }}
+                                </p>
+
+                                {{-- FOOTER --}}
+                                <div class="flex items-center justify-between mt-1.5">
+
+                                    <p class="text-[10px] text-gray-400">
+                                        {{ $notification->created_at->diffForHumans() }}
+                                    </p>
+
+                                    @if (!$notification->read_at)
+                                        <span class="text-[9px] font-semibold text-[#849753]">
+                                            NEW
+                                        </span>
+                                    @endif
+
+                                </div>
+
+                            </div>
+
+                        @empty
+
+                            {{-- EMPTY STATE --}}
+                            <div class="px-4 py-6 text-center">
+
+                                <svg class="w-7 h-7 mx-auto text-gray-300" fill="none" stroke="currentColor"
+                                    stroke-width="1.5" viewBox="0 0 24 24">
+
+                                    <path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2z" />
+                                    <path
+                                        d="M18 16H6l1.2-1.2A2 2 0 008 13.4V10a4 4 0 118 0v3.4a2 2 0 00.8 1.4L18 16z" />
+
+                                </svg>
+
+                                <p class="text-xs font-semibold text-gray-600 mt-2">
+                                    No notifications yet
+                                </p>
+
+                                <p class="text-[10px] text-gray-400 mt-1">
+                                    Your appointment updates will appear here.
+                                </p>
+
+                            </div>
+                        @endforelse
+
+                    </div>
+
+                    {{-- SHOW ALL NOTIFICATIONS --}}
+                    <div class="p-2 border-t border-gray-100 bg-gray-50">
+
+                        <a href="{{ route('user.notifications') }}" wire:navigate @click="notificationOpen = false"
+                            class="flex items-center justify-center gap-2
+                       w-full py-2 rounded-lg
+                       text-xs font-semibold text-[#849753]
+                       hover:bg-[#849753]/10 transition">
+
+                            Show All Notifications
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
 
             {{-- USER PROFILE + DROPDOWN --}}
             <div class="flex items-center gap-3 sm:gap-4">
