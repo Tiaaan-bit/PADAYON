@@ -22,6 +22,11 @@
 
                 </a>
 
+                <a href="{{ route('admin.users.archived') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                    Archived Customers
+                </a>
+
                 <a href="{{ route('admin.therapists') }}"
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
                     Manage Therapists
@@ -374,19 +379,24 @@
                                                     </button>
                                                 </form>
 
-                                                {{-- Delete --}}
-                                                <form method="POST" action="{{ route('admin.users.destroy', $user) }}">
+                                                {{-- Archive --}}
+
+                                                <form method="POST" action="{{ route('admin.users.archive', $user) }}"
+                                                    onsubmit="return confirm('Are you sure you want to archive this customer?')">
+
                                                     @csrf
-                                                    @method('DELETE')
+                                                    @method('PATCH')
 
-                                                    <button type="submit"
-                                                        onclick="return confirm('Delete {{ addslashes($user->name) }}? This cannot be undone.')"
-                                                        class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#6F4E37] text-white hover:bg-red-600 transition whitespace-nowrap">
+                                                    <button type="submit" @disabled($user->status !== UserStatus::PENDING)
+                                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition
+        {{ $user->status === UserStatus::PENDING
+            ? 'bg-[#6F4E37] text-white hover:bg-[#849753]'
+            : 'bg-gray-300 text-gray-500 cursor-not-allowed' }}">
 
-                                                        Delete
-
+                                                        Archive
                                                     </button>
                                                 </form>
+
 
                                             </div>
 

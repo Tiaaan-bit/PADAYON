@@ -10,12 +10,14 @@ class UserPolicy
     {
         return $admin->isAdmin() && !$user->isAdmin();
     }
-
-    public function delete(User $admin, User $user): bool
+    public function archive(User $admin, User $user): bool
     {
-        return $admin->isAdmin() && !$user->isAdmin();
+        return $admin->isAdmin() && $user->isUser();
     }
-
+    public function restore(User $admin, User $user): bool
+    {
+        return $admin->isAdmin() && $user->isUser();
+    }
     public function update(User $admin, User $user): bool
     {
         return $admin->isAdmin() && !$user->isAdmin();

@@ -13,10 +13,11 @@ use Illuminate\Notifications\Notifiable;
 use App\Enums\Admin\User\UserRole;
 use App\Enums\Admin\User\UserStatus;
 use App\Models\WalkInCustomer;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, SoftDeletes;
 
     protected $fillable = ['name', 'email', 'phone', 'password', 'role', 'status', 'is_online', 'last_seen_at', 'email_verified_at', 'email_verification_code', 'email_verification_code_expires_at'];
 
@@ -136,5 +137,9 @@ class User extends Authenticatable implements MustVerifyEmail
     public function walkInCustomers(): HasMany
     {
         return $this->hasMany(WalkInCustomer::class, 'registered_user_id');
+    }
+    public function archivedBy()
+    {
+        return $this->belongsTo(User::class, 'archived_by');
     }
 }

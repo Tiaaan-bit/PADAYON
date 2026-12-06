@@ -154,7 +154,9 @@ Route::middleware('auth.admin')->prefix('admin')->name('admin.')->group(function
     //---Admin User Controller---//
     Route::get('/users', [AdminUsersController::class, 'users'])->name('users');
     Route::patch('/users/{user}/status', [AdminUsersController::class, 'toggleStatus'])->name('users.toggle-status');
-    Route::delete('/users/{user}', [AdminUsersController::class, 'destroy'])->name('users.destroy');
+    Route::patch('/users/{user}/archive', [AdminUsersController::class, 'archive'])->name('users.archive');
+    Route::get('/users/archived', [AdminUsersController::class, 'archived'])->name('users.archived');
+    Route::patch('/users/{id}/restore', [AdminUsersController::class, 'restore'])->name('users.restore');
     Route::get('/users/{user}/appointments', [AdminUsersController::class, 'appointments'])->name('users.appointments');
     Route::get('/users/{user}/edit', [AdminUsersController::class, 'edit'])->name('users.edit');
     Route::put('/users/{user}', [AdminUsersController::class, 'update'])->name('users.update');

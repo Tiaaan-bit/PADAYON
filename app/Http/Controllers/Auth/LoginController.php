@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Enums\Admin\User\UserRole;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 
 class LoginController extends Controller
 {
@@ -52,6 +55,16 @@ class LoginController extends Controller
 
         $email = $credentials['email'];
         $password = $credentials['password'];
+
+        $archivedUser = User::onlyTrashed()->where('email', $email)->where('role', UserRole::USER->value)->first();
+
+        if ($archivedUser && Hash::check($password, $archivedUser->password)) {
+            return back()
+                ->withErrors([
+                    'email' => 'Your account is currently archived. Please contact Padayon Massage Center for assistance in restoring your account.',
+                ])
+                ->onlyInput('email');
+        }
 
         /*
     |--------------------------------------------------------------------------
