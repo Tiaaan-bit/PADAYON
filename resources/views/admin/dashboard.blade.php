@@ -460,18 +460,17 @@
                         <h2 class="font-bold text-gray-900">
                             Popular Services Today
                         </h2>
-                        <p class="mt-1 text-xs text-gray-500">
-                            Breakdown of today's most booked services.
-                        </p>
                     </div>
 
-                    @if ($popularServices->isEmpty())
+                    @if ($popularServices->where('appointments_count', '>', 0)->isEmpty())
 
                         <p class="py-10 text-center text-sm text-gray-500">
                             No services found.
                         </p>
                     @else
                         @php
+                            $popularServices = $popularServices->where('appointments_count', '>', 0);
+
                             $chartColors = [
                                 '#FF6384',
                                 '#36A2EB',

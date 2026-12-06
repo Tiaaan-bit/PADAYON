@@ -8,7 +8,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Query\Builder;
 
-
 class ReportRepository implements ReportRepositoryInterface
 {
     private function baseQuery(Carbon $start, Carbon $end): Builder
@@ -33,12 +32,16 @@ class ReportRepository implements ReportRepositoryInterface
         return $this->baseQuery($start, $end)
             ->selectRaw(
                 "
-                DATE_FORMAT(appointment_time, '%H:00') as hour,
-                COUNT(*) as total
-            ",
+            HOUR(appointment_time) as hour_number,
+            DATE_FORMAT(
+                appointment_time,
+                '%h:00 %p'
+            ) as hour,
+            COUNT(*) as total
+        ",
             )
-            ->groupBy('hour')
-            ->orderBy('hour')
+            ->groupBy('hour_number', 'hour')
+            ->orderBy('hour_number')
             ->get();
     }
 
@@ -73,5 +76,19 @@ class ReportRepository implements ReportRepositoryInterface
             )
             ->groupBy('appointment_date')
             ->pluck('total', 'appointment_date');
+    }
+
+    public function getMonthlyRevenue(Carbon $start, Carbon $end): Collection
+    {
+        return $this->baseQuery($start, $end)
+            ->selectRaw(
+                "
+            DATE_FORMAT(appointment_date, '%Y-%m') as month,
+            SUM(COALESCE(amount_paid, 0)) as total
+        ",
+            )
+            ->groupBy('month')
+            ->orderBy('month')
+            ->pluck('total', 'month');
     }
 }

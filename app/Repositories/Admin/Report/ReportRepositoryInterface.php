@@ -16,4 +16,6 @@ interface ReportRepositoryInterface
     public function getServiceDistribution(Carbon $start, Carbon $end): Collection;
 
     public function getDailyRevenue(Carbon $start, Carbon $end): Collection;
+
+    public function getMonthlyRevenue(Carbon $start, Carbon $end): Collection;
 }

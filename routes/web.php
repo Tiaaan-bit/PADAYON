@@ -197,6 +197,10 @@ Route::middleware('auth.admin')->prefix('admin')->name('admin.')->group(function
 
     //---Admin Reports Controller---//
     Route::get('/reports', [AdminReportsController::class, 'reports'])->name('reports');
+    //--- Admin Reports ---//
+    Route::get('/reports', [AdminReportsController::class, 'reports'])->name('reports');
+    Route::get('/reports/export/excel', [AdminReportsController::class, 'exportExcel'])->name('reports.export.excel');
+    Route::get('/reports/export/pdf', [AdminReportsController::class, 'exportPdf'])->name('reports.export.pdf');
 
     //---Admin Quick Book Controller---//
     Route::get('/quick-book', [AdminQuickBookController::class, 'index'])->name('quick-book');
