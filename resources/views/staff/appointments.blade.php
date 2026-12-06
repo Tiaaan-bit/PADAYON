@@ -630,11 +630,55 @@
                                         <td class="px-5 py-4 border-b-2 border-[#849753]"
                                             onclick="event.stopPropagation()">
 
+
                                             @php
-                                                $canUpdateStatus =
+                                                $appointmentDate = $appointment->appointment_date
+                                                    ? \Illuminate\Support\Carbon::parse(
+                                                        $appointment->appointment_date,
+                                                        'Asia/Manila',
+                                                    )->format('Y-m-d')
+                                                    : null;
+
+                                                $appointmentEnd =
+                                                    $appointmentDate && $appointment->appointment_end_time
+                                                        ? \Illuminate\Support\Carbon::parse(
+                                                            $appointmentDate . ' ' . $appointment->appointment_end_time,
+                                                            'Asia/Manila',
+                                                        )
+                                                        : null;
+
+                                                $isPendingBranch =
                                                     $appointment->status === AppointmentStatus::PENDING &&
                                                     $appointment->payment_method === 'branch';
+
+                                                $isConfirmed = $appointment->status === AppointmentStatus::CONFIRMED;
+
+                                                $appointmentHasEnded =
+                                                    $appointmentEnd &&
+                                                    now('Asia/Manila')->greaterThanOrEqualTo($appointmentEnd);
+
+                                                $canMarkNoShow =
+                                                    ($isPendingBranch || $isConfirmed) && $appointmentHasEnded;
+
+                                                $canUpdateStatus = $isPendingBranch || ($isConfirmed && $canMarkNoShow);
+
+                                                $availableStatusOptions = [];
+
+                                                if ($isPendingBranch) {
+                                                    $availableStatusOptions = [
+                                                        AppointmentStatus::CONFIRMED,
+                                                        AppointmentStatus::REJECTED,
+                                                        AppointmentStatus::CANCELLED,
+                                                    ];
+
+                                                    if ($canMarkNoShow) {
+                                                        $availableStatusOptions[] = AppointmentStatus::NO_SHOW;
+                                                    }
+                                                } elseif ($isConfirmed && $canMarkNoShow) {
+                                                    $availableStatusOptions = [AppointmentStatus::NO_SHOW];
+                                                }
                                             @endphp
+
 
                                             <div x-data="{
                                                 showOptions: false,
@@ -670,7 +714,7 @@
                                                     <div x-cloak x-show="showOptions" @click.outside="showOptions = false"
                                                         x-transition
                                                         class="absolute right-0 top-full z-50 mt-2 w-44 rounded-xl border border-gray-200 bg-white p-2 shadow-lg">
-                                                        @foreach ([AppointmentStatus::CONFIRMED, AppointmentStatus::REJECTED, AppointmentStatus::CANCELLED, AppointmentStatus::NO_SHOW] as $statusOption)
+                                                        @foreach ($availableStatusOptions as $statusOption)
                                                             @php
                                                                 $label = match ($statusOption) {
                                                                     AppointmentStatus::CONFIRMED => 'Confirm',

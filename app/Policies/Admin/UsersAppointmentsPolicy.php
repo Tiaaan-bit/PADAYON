@@ -1,4 +1,5 @@
-<?php 
+<?php
+
 namespace App\Policies\Admin;
 
 use App\Models\User;
