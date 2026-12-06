@@ -10,7 +10,22 @@ use Illuminate\Database\Query\Builder;
 
 class ReportRepository implements ReportRepositoryInterface
 {
-    private function baseQuery(Carbon $start, Carbon $end): Builder
+    /**
+     * Revenue query:
+     * Include all paid appointments regardless of appointment status.
+     */
+    private function revenueQuery(Carbon $start, Carbon $end): Builder
+    {
+        return DB::table('appointments')
+            ->whereBetween('appointments.appointment_date', [$start->toDateString(), $end->toDateString()])
+            ->where('appointments.payment_status', 'paid');
+    }
+
+    /**
+     * Appointment query:
+     * Only confirmed appointments.
+     */
+    private function appointmentQuery(Carbon $start, Carbon $end): Builder
     {
         return DB::table('appointments')
             ->whereBetween('appointment_date', [$start->toDateString(), $end->toDateString()])
@@ -19,26 +34,23 @@ class ReportRepository implements ReportRepositoryInterface
 
     public function getTotalRevenue(Carbon $start, Carbon $end): float
     {
-        return (float) $this->baseQuery($start, $end)->sum(DB::raw('COALESCE(amount_paid, 0)'));
+        return (float) $this->revenueQuery($start, $end)->sum(DB::raw('COALESCE(amount_paid, 0)'));
     }
 
     public function getTotalAppointments(Carbon $start, Carbon $end): int
     {
-        return $this->baseQuery($start, $end)->count();
+        return $this->appointmentQuery($start, $end)->count();
     }
 
     public function getPeakHours(Carbon $start, Carbon $end): Collection
     {
-        return $this->baseQuery($start, $end)
+        return $this->appointmentQuery($start, $end)
             ->selectRaw(
                 "
-            HOUR(appointment_time) as hour_number,
-            DATE_FORMAT(
-                appointment_time,
-                '%h:00 %p'
-            ) as hour,
-            COUNT(*) as total
-        ",
+                HOUR(appointment_time) as hour_number,
+                DATE_FORMAT(appointment_time, '%h:00 %p') as hour,
+                COUNT(*) as total
+            ",
             )
             ->groupBy('hour_number', 'hour')
             ->orderBy('hour_number')
@@ -47,10 +59,8 @@ class ReportRepository implements ReportRepositoryInterface
 
     public function getServiceDistribution(Carbon $start, Carbon $end): Collection
     {
-        return DB::table('appointments')
+        return $this->appointmentQuery($start, $end)
             ->join('services', 'appointments.service_id', '=', 'services.id')
-            ->whereBetween('appointments.appointment_date', [$start->toDateString(), $end->toDateString()])
-            ->where('appointments.status', 'confirm')
             ->selectRaw(
                 "
                 services.id,
@@ -67,7 +77,7 @@ class ReportRepository implements ReportRepositoryInterface
 
     public function getDailyRevenue(Carbon $start, Carbon $end): Collection
     {
-        return $this->baseQuery($start, $end)
+        return $this->revenueQuery($start, $end)
             ->selectRaw(
                 "
                 appointment_date,
@@ -80,12 +90,12 @@ class ReportRepository implements ReportRepositoryInterface
 
     public function getMonthlyRevenue(Carbon $start, Carbon $end): Collection
     {
-        return $this->baseQuery($start, $end)
+        return $this->revenueQuery($start, $end)
             ->selectRaw(
                 "
-            DATE_FORMAT(appointment_date, '%Y-%m') as month,
-            SUM(COALESCE(amount_paid, 0)) as total
-        ",
+                DATE_FORMAT(appointment_date, '%Y-%m') as month,
+                SUM(COALESCE(amount_paid, 0)) as total
+            ",
             )
             ->groupBy('month')
             ->orderBy('month')

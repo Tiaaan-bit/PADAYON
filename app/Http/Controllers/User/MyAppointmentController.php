@@ -147,17 +147,40 @@ class MyAppointmentController extends Controller
             return back()->with('error', 'This appointment is already cancelled.');
         }
 
-        if ($appointment->status !== AppointmentStatus::PENDING || $appointment->payment_method !== 'branch') {
+        $isPendingBranch = $appointment->status === AppointmentStatus::PENDING && $appointment->payment_method === 'branch';
+
+        $isConfirmedGcash = $appointment->status === AppointmentStatus::CONFIRMED && $appointment->payment_method === 'gcash';
+
+        if (!$isPendingBranch && !$isConfirmedGcash) {
             return back()->with('error', 'This appointment cannot be cancelled.');
         }
 
+        // Ensure appointment date and time are available.
+        if (!$appointment->appointment_date || !$appointment->appointment_time) {
+            return back()->with('error', 'Unable to verify the appointment schedule.');
+        }
+
+        // Check if the appointment has already started.
+        $timezone = 'Asia/Manila';
+
+        $appointmentStart = Carbon::parse($appointment->appointment_date->format('Y-m-d') . ' ' . $appointment->appointment_time, $timezone);
+
+        if (now($timezone)->greaterThanOrEqualTo($appointmentStart)) {
+            return back()->with('error', 'This appointment can no longer be cancelled because it has already started.');
+        }
+
+        // Cancel appointment.
         $appointment->update([
             'status' => AppointmentStatus::CANCELLED,
         ]);
 
-        $appointment->update([
-            'payment_status' => 'unpaid',
-        ]);
+        // Only pending branch appointments should remain unpaid.
+        // Do not overwrite the payment status of paid GCash appointments.
+        if ($isPendingBranch) {
+            $appointment->update([
+                'payment_status' => 'unpaid',
+            ]);
+        }
 
         $user->notify(new AppointmentCancelledNotification($appointment));
 

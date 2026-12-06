@@ -475,46 +475,58 @@
                                     <td class="px-5 py-4 border-b-2 border-[#849753]" @click.stop>
                                         <div class="flex flex-col gap-2">
 
+
                                             @php
                                                 $timezone = 'Asia/Manila';
                                                 $now = now($timezone);
 
-                                                $canReschedule =
-                                                    $status === AppointmentStatus::CONFIRMED &&
-                                                    $appointment->payment_method === 'gcash' &&
+                                                $appointmentStart = null;
+                                                $appointmentEnd = null;
+
+                                                if (
                                                     $appointment->appointment_date &&
                                                     $appointment->appointment_time &&
-                                                    $appointment->appointment_end_time &&
-                                                    !cache()->has("appointment_rescheduled_{$appointment->id}");
+                                                    $appointment->appointment_end_time
+                                                ) {
+                                                    $date = $appointment->appointment_date->format('Y-m-d');
 
-                                                if ($canReschedule) {
-                                                    $start = \Carbon\Carbon::parse(
-                                                        $appointment->appointment_date->format('Y-m-d') .
-                                                            ' ' .
-                                                            $appointment->appointment_time,
+                                                    $appointmentStart = \Carbon\Carbon::parse(
+                                                        $date . ' ' . $appointment->appointment_time,
                                                         $timezone,
                                                     );
 
-                                                    $end = \Carbon\Carbon::parse(
-                                                        $appointment->appointment_date->format('Y-m-d') .
-                                                            ' ' .
-                                                            $appointment->appointment_end_time,
+                                                    $appointmentEnd = \Carbon\Carbon::parse(
+                                                        $date . ' ' . $appointment->appointment_end_time,
                                                         $timezone,
                                                     );
 
                                                     // Handle appointments crossing midnight.
-                                                    if ($end->lessThanOrEqualTo($start)) {
-                                                        $end->addDay();
+                                                    if ($appointmentEnd->lessThanOrEqualTo($appointmentStart)) {
+                                                        $appointmentEnd->addDay();
                                                     }
-
-                                                    // Only allow rescheduling before the appointment starts.
-                                                    $canReschedule = $now->lt($start);
                                                 }
 
-                                                $canCancel =
+                                                $isBeforeAppointment = $appointmentStart && $now->lt($appointmentStart);
+
+                                                $isPendingBranch =
                                                     $status === AppointmentStatus::PENDING &&
                                                     $appointment->payment_method === 'branch';
+
+                                                $isConfirmedGcash =
+                                                    $status === AppointmentStatus::CONFIRMED &&
+                                                    $appointment->payment_method === 'gcash';
+
+                                                // Customer can reschedule confirmed GCash appointments once.
+                                                $canReschedule =
+                                                    $isConfirmedGcash &&
+                                                    $isBeforeAppointment &&
+                                                    !cache()->has("appointment_rescheduled_{$appointment->id}");
+
+                                                // Customer can cancel pending branch or confirmed GCash appointments.
+                                                $canCancel =
+                                                    ($isPendingBranch || $isConfirmedGcash) && $isBeforeAppointment;
                                             @endphp
+
 
                                             {{-- RESCHEDULE --}}
                                             @if ($canReschedule)
