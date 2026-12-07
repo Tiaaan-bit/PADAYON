@@ -10,6 +10,8 @@ enum AppointmentStatus: string
     case CANCELLED = 'cancelled';
     case NO_SHOW = 'no show';
     case FAILED = 'failed';
+    case COMPLETED = 'completed';
+
 
 
     public function label(): string
@@ -21,6 +23,7 @@ enum AppointmentStatus: string
             self::CANCELLED => 'Cancelled',
             self::NO_SHOW => 'No Show',
             self::FAILED => 'Failed',
+            self::COMPLETED => 'Completed',
         };
     }
 }

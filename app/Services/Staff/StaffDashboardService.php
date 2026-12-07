@@ -11,41 +11,127 @@ class StaffDashboardService
 {
     public function __construct(protected StaffDashboardRepositoryInterface $dashboardRepository) {}
 
-    public function getDashboardData(): array
+    public function getDashboardData(string $period = 'today'): array
     {
         $now = Carbon::now('Asia/Manila');
-
         $today = $now->copy()->startOfDay();
 
-        $startOfWeek = $now->copy()->startOfWeek();
-        $endOfWeek = $now->copy()->endOfWeek();
+        // Validate selected appointment period.
+        $period = in_array($period, ['today', 'week'], true) ? $period : 'today';
 
-        $appointments = $this->dashboardRepository->getTodayAppointments($today);
+        /*
+        |--------------------------------------------------------------------------
+        | Calendar Week (Monday - Sunday)
+        |--------------------------------------------------------------------------
+        */
+        $calendarWeekStart = $now->copy()->startOfWeek(Carbon::MONDAY);
+        $calendarWeekEnd = $now->copy()->endOfWeek(Carbon::SUNDAY);
 
-        $therapists = $this->prepareTherapistStatuses($this->dashboardRepository->getTherapists(), $this->dashboardRepository->getBusyTherapistIds($now));
+        /*
+        |--------------------------------------------------------------------------
+        | Fixed 7-Day Therapist Assignment Period
+        |--------------------------------------------------------------------------
+        */
+        $weekNumber = (int) ceil($now->day / 7);
 
+        $weekStart = $now
+            ->copy()
+            ->startOfMonth()
+            ->addDays(($weekNumber - 1) * 7);
+
+        $weekEnd = $weekStart->copy()->addDays(6);
+
+        if ($weekEnd->gt($now->copy()->endOfMonth())) {
+            $weekEnd = $now->copy()->endOfMonth();
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Today's Appointments
+        |--------------------------------------------------------------------------
+        */
+        $todayAppointments = $this->dashboardRepository->getTodayAppointments($today);
+
+        /*
+        |--------------------------------------------------------------------------
+        | This Week's Appointments
+        |--------------------------------------------------------------------------
+        */
+        $thisWeekAppointments = $this->dashboardRepository->getAppointmentsBetweenDates($calendarWeekStart, $calendarWeekEnd);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Selected Appointments
+        |--------------------------------------------------------------------------
+        */
+        $displayedAppointments = $period === 'week' ? $thisWeekAppointments : $todayAppointments;
+
+        /*
+        |--------------------------------------------------------------------------
+        | Therapists
+        |--------------------------------------------------------------------------
+        */
+        $busyTherapistIds = $this->dashboardRepository->getBusyTherapistIds($now);
+
+        // All therapists.
+        $therapists = $this->prepareTherapistStatuses($this->dashboardRepository->getTherapists(), $busyTherapistIds);
+
+        // Therapists assigned to the current fixed 7-day period.
+        $weeklyAssignedTherapists = $this->dashboardRepository->getWeeklyAssignedTherapists($now->year, $now->month, $weekNumber);
+
+        $weeklyAssignedTherapists = $this->prepareTherapistStatuses($weeklyAssignedTherapists, $busyTherapistIds);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Appointment Statistics
+        |--------------------------------------------------------------------------
+        */
         $appointmentStatistics = $this->prepareAppointmentStatistics($this->dashboardRepository->getAppointmentStatistics($today));
 
+        /*
+        |--------------------------------------------------------------------------
+        | Dashboard Data
+        |--------------------------------------------------------------------------
+        */
         return [
             'now' => $now,
 
-            'todayAppointments' => $appointments,
+            // Appointment filtering.
+            'appointmentPeriod' => $period,
+
+            'todayAppointments' => $todayAppointments,
+
+            'thisWeekAppointments' => $thisWeekAppointments,
+
+            'displayedAppointments' => $displayedAppointments,
 
             'todayAppointmentsCount' => $this->dashboardRepository->getTodayAppointmentsCount($today),
 
+            'thisWeekAppointmentsCount' => $thisWeekAppointments->count(),
+
+            'calendarWeekStart' => $calendarWeekStart,
+
+            'calendarWeekEnd' => $calendarWeekEnd,
+
+            // Existing pending appointment count.
             'pendingAppointmentsCount' => $this->dashboardRepository->getPendingAppointmentsCount($today),
 
+            // Therapists.
             'therapists' => $therapists,
 
-            'availableTherapistsCount' => $therapists->where('dashboard_status', 'available')->count(),
+            'weeklyAssignedTherapists' => $weeklyAssignedTherapists,
 
-            'busyTherapistsCount' => $therapists->where('dashboard_status', 'busy')->count(),
+            'currentWeekNumber' => $weekNumber,
 
-            'needsAttention' => $this->dashboardRepository->getNeedsAttention($today),
+            'currentWeekStart' => $weekStart,
+
+            'currentWeekEnd' => $weekEnd,
+
+            'availableTherapistsCount' => $weeklyAssignedTherapists->where('dashboard_status', 'available')->count(),
+
+            'busyTherapistsCount' => $weeklyAssignedTherapists->where('dashboard_status', 'busy')->count(),
 
             'appointmentStatistics' => $appointmentStatistics,
-
-            'recentActivity' => $this->dashboardRepository->getRecentActivity(),
         ];
     }
 
@@ -53,7 +139,7 @@ class StaffDashboardService
      * Determine whether each therapist is available, busy, or unavailable.
      *
      * The database status is still the source of availability.
-     * "Busy" is calculated from a confirmed appointment in progress.
+     * Busy is calculated from a confirmed appointment in progress.
      */
     protected function prepareTherapistStatuses(Collection $therapists, Collection $busyTherapistIds): Collection
     {
@@ -75,8 +161,8 @@ class StaffDashboardService
     }
 
     /**
-     * Build a complete Monday-to-Sunday series, including days with
-     * zero revenue.
+     * Build a complete Monday-to-Sunday series,
+     * including days with zero revenue.
      */
     protected function prepareWeeklyRevenue(Collection $revenueRows, Carbon $startOfWeek): Collection
     {

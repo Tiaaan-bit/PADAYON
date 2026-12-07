@@ -22,9 +22,21 @@ class UserController extends Controller
         $now = Carbon::now($this->timezone);
         $today = $now->toDateString();
 
+        /*
+        |--------------------------------------------------------------------------
+        | Get Customer Appointments
+        |--------------------------------------------------------------------------
+        */
+
         $appointments = UsersAppointments::with(['user', 'service', 'therapist', 'addOn'])
             ->where('user_id', $user->id)
             ->get();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Prepare Appointment Date and Time
+        |--------------------------------------------------------------------------
+        */
 
         $appointments = $appointments->map(function ($appointment) {
             $date = Carbon::parse($appointment->appointment_date, $this->timezone)->format('Y-m-d');
@@ -50,9 +62,27 @@ class UserController extends Controller
             return $appointment;
         });
 
-        $imagePosts = ImagePost::query()->whereNotNull('published_at')->where('published_at', '<=', now('Asia/Manila'))->latest('published_at')->get();
+        /*
+        |--------------------------------------------------------------------------
+        | Published Image Posts
+        |--------------------------------------------------------------------------
+        */
+
+        $imagePosts = ImagePost::query()->whereNotNull('published_at')->where('published_at', '<=', $now)->latest('published_at')->get();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Active Appointment Statuses
+        |--------------------------------------------------------------------------
+        */
 
         $activeStatuses = [AppointmentStatus::PENDING, AppointmentStatus::CONFIRMED];
+
+        /*
+        |--------------------------------------------------------------------------
+        | Today's Appointments
+        |--------------------------------------------------------------------------
+        */
 
         $todayAppointments = $appointments
             ->filter(function ($appointment) use ($today, $activeStatuses) {
@@ -62,6 +92,12 @@ class UserController extends Controller
                 return $appointment->start_datetime->timestamp;
             })
             ->values();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Upcoming Appointments
+        |--------------------------------------------------------------------------
+        */
 
         $upcomingAppointments = $appointments
             ->filter(function ($appointment) use ($today, $now, $activeStatuses) {
@@ -73,14 +109,24 @@ class UserController extends Controller
             ->take(5)
             ->values();
 
+        /*
+        |--------------------------------------------------------------------------
+        | Calendar Appointments
+        |--------------------------------------------------------------------------
+        | Display ALL appointment statuses in the calendar.
+        */
+
         $calendarAppointments = $appointments
-            ->filter(function ($appointment) use ($activeStatuses) {
-                return in_array($appointment->status, $activeStatuses, true);
-            })
             ->sortBy(function ($appointment) {
                 return $appointment->start_datetime->timestamp;
             })
             ->values();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Calendar Events
+        |--------------------------------------------------------------------------
+        */
 
         $calendarEvents = $calendarAppointments
             ->map(function ($appointment) {
@@ -106,9 +152,20 @@ class UserController extends Controller
             })
             ->values();
 
+        /*
+        |--------------------------------------------------------------------------
+        | Published Announcements
+        |--------------------------------------------------------------------------
+        */
+
         $posts = Post::query()->whereNotNull('published_at')->where('published_at', '<=', $now)->latest('published_at')->take(5)->get();
 
-        // CURRENT WEEKLY THERAPIST ASSIGNMENTS
+        /*
+        |--------------------------------------------------------------------------
+        | Current Weekly Therapist Assignments
+        |--------------------------------------------------------------------------
+        */
+
         $weekNumber = (int) ceil($now->day / 7);
 
         $therapists = TherapistWeeklyAssignment::query()
@@ -124,6 +181,13 @@ class UserController extends Controller
             ->sortBy('name')
             ->take(6)
             ->values();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Return Dashboard
+        |--------------------------------------------------------------------------
+        */
+
         return view('user.dashboard', compact('todayAppointments', 'upcomingAppointments', 'calendarEvents', 'posts', 'therapists', 'imagePosts'));
     }
 }

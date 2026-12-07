@@ -99,6 +99,10 @@
                                 {{ request('status') === AppointmentStatus::NO_SHOW->value ? 'selected' : '' }}>
                                 No Show
                             </option>
+                            <option value="{{ AppointmentStatus::COMPLETED->value }}"
+                                {{ request('status') === AppointmentStatus::COMPLETED->value ? 'selected' : '' }}>
+                                Completed
+                            </option>
 
                         </select>
                     </div>
@@ -606,6 +610,18 @@
                                                     Failed
 
                                                 </span>
+                                            @elseif ($appointment->status === AppointmentStatus::COMPLETED)
+                                                <span
+                                                    class="inline-flex items-center gap-1.5
+        px-2.5 py-1 bg-green-50
+        border border-green-200
+        text-green-700 text-xs
+        font-semibold rounded-full whitespace-nowrap">
+
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
+
+                                                    Completed
+                                                </span>
                                             @else
                                                 <span
                                                     class="inline-flex items-center gap-1.5
@@ -632,35 +648,13 @@
 
 
                                             @php
-                                                $appointmentDate = $appointment->appointment_date
-                                                    ? \Illuminate\Support\Carbon::parse(
-                                                        $appointment->appointment_date,
-                                                        'Asia/Manila',
-                                                    )->format('Y-m-d')
-                                                    : null;
-
-                                                $appointmentEnd =
-                                                    $appointmentDate && $appointment->appointment_end_time
-                                                        ? \Illuminate\Support\Carbon::parse(
-                                                            $appointmentDate . ' ' . $appointment->appointment_end_time,
-                                                            'Asia/Manila',
-                                                        )
-                                                        : null;
-
                                                 $isPendingBranch =
                                                     $appointment->status === AppointmentStatus::PENDING &&
                                                     $appointment->payment_method === 'branch';
 
                                                 $isConfirmed = $appointment->status === AppointmentStatus::CONFIRMED;
 
-                                                $appointmentHasEnded =
-                                                    $appointmentEnd &&
-                                                    now('Asia/Manila')->greaterThanOrEqualTo($appointmentEnd);
-
-                                                $canMarkNoShow =
-                                                    ($isPendingBranch || $isConfirmed) && $appointmentHasEnded;
-
-                                                $canUpdateStatus = $isPendingBranch || ($isConfirmed && $canMarkNoShow);
+                                                $canUpdateStatus = $isPendingBranch || $isConfirmed;
 
                                                 $availableStatusOptions = [];
 
@@ -669,13 +663,14 @@
                                                         AppointmentStatus::CONFIRMED,
                                                         AppointmentStatus::REJECTED,
                                                         AppointmentStatus::CANCELLED,
+                                                        AppointmentStatus::NO_SHOW,
                                                     ];
-
-                                                    if ($canMarkNoShow) {
-                                                        $availableStatusOptions[] = AppointmentStatus::NO_SHOW;
-                                                    }
-                                                } elseif ($isConfirmed && $canMarkNoShow) {
-                                                    $availableStatusOptions = [AppointmentStatus::NO_SHOW];
+                                                } elseif ($isConfirmed) {
+                                                    $availableStatusOptions = [
+                                                        AppointmentStatus::NO_SHOW,
+                                                        AppointmentStatus::COMPLETED,
+                                                        AppointmentStatus::CANCELLED,
+                                                    ];
                                                 }
                                             @endphp
 
@@ -707,7 +702,6 @@
                                                     <button type="button" @click="showOptions = !showOptions"
                                                         class="w-full rounded-lg bg-[#849753] px-4 py-2 text-sm text-white hover:bg-[#6F4E37] transition">
                                                         Update
-                                                        <span x-text="showOptions ? '▲' : '▼'"></span>
                                                     </button>
 
                                                     {{-- STATUS OPTIONS --}}
@@ -721,6 +715,7 @@
                                                                     AppointmentStatus::REJECTED => 'Reject',
                                                                     AppointmentStatus::CANCELLED => 'Cancel',
                                                                     AppointmentStatus::NO_SHOW => 'No Show',
+                                                                    AppointmentStatus::COMPLETED => 'Complete',
                                                                     default => $statusOption->value,
                                                                 };
                                                             @endphp
@@ -833,6 +828,7 @@
                                                             AppointmentStatus::CANCELLED => 'Cancelled',
                                                             AppointmentStatus::NO_SHOW => 'No Show',
                                                             AppointmentStatus::FAILED => 'Failed',
+                                                            AppointmentStatus::COMPLETED => 'Completed',
                                                         } }}
                                                     </button>
                                                 @endif
@@ -1853,6 +1849,11 @@
             let formattedStatus = status;
 
             switch (status) {
+
+
+                case 'completed':
+                    formattedStatus = 'Completed';
+                    break;
 
                 case 'confirm':
                     formattedStatus = 'Confirmed';

@@ -101,39 +101,60 @@
                 </a>
             </div>
 
-            {{-- SUMMARY CARDS --}}
 
+            {{-- SUMMARY CARDS --}}
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
-
                 {{-- Today's Appointments --}}
-                <div
-                    class="flex flex-col items-center justify-center rounded-2xl border border-gray-100 bg-white p-5 text-center shadow-sm">
-                    <p class="text-sm font-medium text-gray-500">
-                        Today's Appointments
-                    </p>
+                <a href="{{ route('staff.dashboard', ['period' => 'today']) }}"
+                    class="flex flex-col items-center justify-center rounded-2xl border p-5 text-center shadow-sm transition
+        {{ $appointmentPeriod === 'today'
+            ? 'border-[#849753] bg-white ring-2 ring-[#849753]/20'
+            : 'border-gray-100 bg-white hover:border-[#849753]/50 hover:shadow-md' }}">
+
+                    <div class="flex items-center gap-2">
+                        <p class="text-sm font-medium text-gray-500">
+                            Today's Appointments
+                        </p>
+                    </div>
 
                     <p class="mt-3 text-3xl font-bold text-gray-900">
                         {{ $todayAppointmentsCount }}
                     </p>
-                </div>
 
-                {{-- Pending Appointments --}}
-                <div
-                    class="flex flex-col items-center justify-center rounded-2xl border border-gray-100 bg-white p-5 text-center shadow-sm">
-                    <p class="text-sm font-medium text-gray-500">
-                        Pending Appointments
+                    <p class="mt-1 text-xs text-gray-500">
+                        {{ $now->format('F j, Y') }}
                     </p>
+                </a>
+
+                {{-- This Week's Appointments --}}
+                <a href="{{ route('staff.dashboard', ['period' => 'week']) }}"
+                    class="flex flex-col items-center justify-center rounded-2xl border p-5 text-center shadow-sm transition
+        {{ $appointmentPeriod === 'week'
+            ? 'border-[#849753] bg-white ring-2 ring-[#849753]/20'
+            : 'border-gray-100 bg-white hover:border-[#849753]/50 hover:shadow-md' }}">
+
+                    <div class="flex items-center gap-2">
+                        <p class="text-sm font-medium text-gray-500">
+                            This Week's Appointments
+                        </p>
+                    </div>
 
                     <p class="mt-3 text-3xl font-bold text-gray-900">
-                        {{ $pendingAppointmentsCount }}
+                        {{ $thisWeekAppointmentsCount }}
                     </p>
-                </div>
 
+                    <p class="mt-1 text-xs text-gray-500">
+                        {{ $calendarWeekStart->format('M d') }}
+                        -
+                        {{ $calendarWeekEnd->format('M d, Y') }}
+                    </p>
+                </a>
 
                 {{-- Therapists Available --}}
                 <div
                     class="flex flex-col items-center justify-center rounded-2xl border border-gray-100 bg-white p-5 text-center shadow-sm">
+
                     <p class="text-sm font-medium text-gray-500">
                         Therapists Available
                     </p>
@@ -146,270 +167,249 @@
             </div>
 
 
-            {{-- SCHEDULE --}}
-            <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
 
-                {{-- TODAY'S SCHEDULE --}}
-                {{-- TODAY'S TRANSACTIONS --}}
+
+            {{-- SCHEDULE --}}
+            <div class="grid grid-cols-1 gap-6 xl:grid-cols-1">
+
+
+                {{-- APPOINTMENTS TABLE --}}
                 <section
                     class="flex h-130 min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+
+                    {{-- HEADER --}}
                     <div class="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-4">
+
                         <div>
-                            <h2 class="font-bold text-gray-900">Today's Appointments</h2>
+                            <h2 class="font-bold text-gray-900">
+                                {{ $appointmentPeriod === 'week' ? "This Week's Appointments" : "Today's Appointments" }}
+                            </h2>
+
+                            <p class="mt-1 text-xs text-gray-500">
+                                @if ($appointmentPeriod === 'week')
+                                    All appointments from
+                                    {{ $calendarWeekStart->format('F d') }}
+                                    to
+                                    {{ $calendarWeekEnd->format('F d, Y') }}
+                                @else
+                                    All appointments scheduled for
+                                    {{ $now->format('F d, Y') }}
+                                @endif
+                            </p>
                         </div>
 
-                        <a href="{{ route('staff.transactions') }}"
-                            class="text-sm font-semibold text-[#718343] hover:underline">
-                            View all
-                        </a>
+                        <div class="flex items-center gap-3">
+
+                            <span class="rounded-full bg-[#849753]/10 px-3 py-1 text-xs font-semibold text-[#6F4E37]">
+                                {{ $displayedAppointments->count() }} Appointments
+                            </span>
+
+                            <a href="{{ route('staff.transactions') }}"
+                                class="text-sm font-semibold text-[#718343] hover:underline">
+                                View all
+                            </a>
+
+                        </div>
                     </div>
 
-                    @if ($todayAppointments->isEmpty())
-                        <div class="px-5 py-12 text-center">
+                    {{-- EMPTY STATE --}}
+                    @if ($displayedAppointments->isEmpty())
+
+                        <div class="flex flex-1 flex-col items-center justify-center px-5 py-12 text-center">
+
                             <p class="font-semibold text-gray-800">
-                                No appointments Transactions today
+                                No
+                                {{ $appointmentPeriod === 'week' ? 'appointments this week' : 'appointments today' }}
                             </p>
+
                             <p class="mt-1 text-sm text-gray-500">
-                                New Transactions will appear here.
+                                New appointments will appear here.
                             </p>
+
                         </div>
                     @else
-                        <div class="min-h-0 flex-1 overflow-y-auto divide-y divide-gray-100 scrollbar-hide">
-                            @foreach ($todayAppointments as $appointment)
-                                @php
-                                    $totalAmount =
-                                        (float) $appointment->service_price + (float) $appointment->addons_price;
+                        {{-- TABLE --}}
+                        <div class="min-h-0 flex-1 overflow-auto scrollbar-hide">
 
-                                    $amountPaid = (float) ($appointment->amount_paid ?? 0);
+                            <table class="w-full min-w-275 text-left text-sm">
 
-                                    $remainingBalance = max(0, $totalAmount - $amountPaid);
+                                {{-- TABLE HEADER --}}
+                                <thead
+                                    class="sticky top-0 z-10 bg-[#F8F6F2] text-xs font-semibold uppercase tracking-wider text-gray-600">
 
-                                    $paymentStatus = $paymentStatusLabel($appointment->payment_status);
-                                @endphp
+                                    <tr>
 
-                                <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <div class="flex items-start gap-3">
-                                        <div class="min-w-19 rounded-xl bg-[#F4EDDB] px-3 py-2 text-center">
-                                            <p class="text-sm font-bold text-[#6F4E37]">
-                                                {{ \Carbon\Carbon::parse($appointment->appointment_time)->format('g:i A') }}
-                                                -
-                                                {{ \Carbon\Carbon::parse($appointment->appointment_end_time)->format('g:i A') }}
-                                            </p>
-                                        </div>
+                                        @if ($appointmentPeriod === 'week')
+                                            <th class="whitespace-nowrap px-5 py-4">
+                                                Date
+                                            </th>
+                                        @endif
 
-                                        <div class="min-w-0">
-                                            <p class="font-semibold text-gray-900">
-                                                {{ $customerName($appointment) }}
-                                            </p>
+                                        <th class="px-5 py-4">Time</th>
+                                        <th class="px-5 py-4">Customer</th>
+                                        <th class="px-5 py-4">Service</th>
+                                        <th class="px-5 py-4">Therapist</th>
+                                        <th class="px-5 py-4">Appointment Status</th>
+                                        <th class="px-5 py-4">Payment Status</th>
+                                        <th class="px-5 py-4">Payment Method</th>
+                                        <th class="px-5 py-4 text-right">Paid</th>
+                                        <th class="px-5 py-4 text-right">Balance</th>
 
-                                            <p class="mt-1 text-sm text-gray-600">
-                                                {{ $appointment->service?->name ?? 'Service not specified' }} -
-                                                {{ $appointment->service?->description ?? 'Service not specified' }}
-                                            </p>
+                                    </tr>
+                                </thead>
 
-                                            <p class="mt-1 text-xs text-gray-500">
-                                                Therapist:
+                                {{-- TABLE BODY --}}
+                                <tbody class="divide-y divide-gray-100">
+
+                                    @foreach ($displayedAppointments as $appointment)
+                                        @php
+                                            $totalAmount =
+                                                (float) $appointment->service_price +
+                                                (float) $appointment->addons_price;
+
+                                            $amountPaid = (float) ($appointment->amount_paid ?? 0);
+
+                                            $remainingBalance = max(0, $totalAmount - $amountPaid);
+
+                                            $paymentStatus = $paymentStatusLabel($appointment->payment_status);
+                                        @endphp
+
+                                        <tr class="transition hover:bg-[#F8F6F2]/70">
+
+                                            {{-- APPOINTMENT DATE (WEEKLY VIEW ONLY) --}}
+                                            @if ($appointmentPeriod === 'week')
+                                                <td class="whitespace-nowrap px-5 py-4">
+
+                                                    <p class="font-semibold text-gray-800">
+                                                        {{ \Carbon\Carbon::parse($appointment->appointment_date)->format('M d, Y') }}
+                                                    </p>
+
+                                                    <p class="mt-1 text-xs text-gray-500">
+                                                        {{ \Carbon\Carbon::parse($appointment->appointment_date)->format('l') }}
+                                                    </p>
+
+                                                </td>
+                                            @endif
+
+                                            {{-- TIME --}}
+                                            <td class="whitespace-nowrap px-5 py-4">
+
+                                                <span class="font-semibold text-[#6F4E37]">
+                                                    {{ \Carbon\Carbon::parse($appointment->appointment_time)->format('g:i A') }}
+                                                </span>
+
+                                                <span class="text-gray-400">-</span>
+
+                                                <span class="font-semibold text-[#6F4E37]">
+                                                    {{ \Carbon\Carbon::parse($appointment->appointment_end_time)->format('g:i A') }}
+                                                </span>
+
+                                            </td>
+
+                                            {{-- CUSTOMER --}}
+                                            <td class="px-5 py-4">
+
+                                                <p class="font-semibold text-gray-900">
+                                                    {{ $customerName($appointment) }}
+                                                </p>
+
+                                            </td>
+
+                                            {{-- SERVICE --}}
+                                            <td class="max-w-64 px-5 py-4">
+
+                                                <p class="font-semibold text-gray-800">
+                                                    {{ $appointment->service?->name ?? 'Service not specified' }}
+                                                </p>
+
+                                                <p class="mt-1 text-xs text-gray-500">
+                                                    {{ $appointment->service?->description ?? 'No description' }}
+                                                </p>
+
+                                            </td>
+
+                                            {{-- THERAPIST --}}
+                                            <td class="whitespace-nowrap px-5 py-4 text-gray-700">
                                                 {{ $appointment->therapist?->name ?? 'Not assigned' }}
-                                            </p>
-                                        </div>
-                                    </div>
+                                            </td>
 
+                                            {{-- APPOINTMENT STATUS --}}
+                                            <td class="whitespace-nowrap px-5 py-4">
 
-                                    <div class="mt-2 space-y-2 text-sm sm:mt-0 sm:text-right">
-
-                                        {{-- Payment Status --}}
-                                        <div>
-                                            <div>
                                                 <span
                                                     class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $statusClasses($appointment->status) }}">
+
                                                     {{ $statusLabel($appointment) }}
+
                                                 </span>
+
+                                            </td>
+
+                                            {{-- PAYMENT STATUS --}}
+                                            <td class="whitespace-nowrap px-5 py-4">
+
                                                 <span
                                                     class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $paymentStatusClasses($appointment->payment_status) }}">
+
                                                     {{ $paymentStatus }}
+
                                                 </span>
-                                            </div>
-                                        </div>
 
+                                            </td>
 
+                                            {{-- PAYMENT METHOD --}}
+                                            <td class="whitespace-nowrap px-5 py-4 text-gray-700">
 
+                                                <p class="font-medium">
+                                                    {{ $paymentMethodLabel($appointment->payment_method) }}
+                                                </p>
 
-                                        <p class="text-gray-600">
-                                            <span class="font-medium">
-                                                {{ $paymentMethodLabel($appointment->payment_method) }}-{{ $paymentTypeLabel($appointment->payment_type) }}
-                                            </span>
-                                        </p>
+                                                <p class="mt-1 text-xs text-gray-500">
+                                                    {{ $paymentTypeLabel($appointment->payment_type) }}
+                                                </p>
 
-                                        {{-- Payment Paid --}}
+                                            </td>
 
-                                        <p class="text-gray-600">
-                                            <span class="font-medium">Payment Paid:</span>
-                                            <span class="font-semibold ">
-                                                {{ $money($amountPaid) }}
-                                            </span>
-                                        </p>
+                                            {{-- PAID --}}
+                                            <td class="whitespace-nowrap px-5 py-4 text-right">
 
+                                                <span class="font-semibold text-gray-800">
+                                                    {{ $money($amountPaid) }}
+                                                </span>
 
+                                            </td>
 
+                                            {{-- BALANCE --}}
+                                            <td class="whitespace-nowrap px-5 py-4 text-right">
 
-                                        {{-- Remaining Balance --}}
-                                        <p class="text-gray-600">
-                                            <span class="font-medium">Remaining Balance:</span>
-                                            <span
-                                                class="font-semibold {{ $remainingBalance > 0 ? 'text-red-600' : 'text-green-700' }}">
-                                                {{ $money($remainingBalance) }}
-                                            </span>
-                                        </p>
-                                    </div>
+                                                <span
+                                                    class="font-semibold {{ $remainingBalance > 0 ? 'text-red-600' : 'text-green-700' }}">
 
-                                </div>
-                            @endforeach
+                                                    {{ $money($remainingBalance) }}
+
+                                                </span>
+
+                                            </td>
+
+                                        </tr>
+                                    @endforeach
+
+                                </tbody>
+
+                            </table>
+
                         </div>
+
                     @endif
+
                 </section>
 
 
-                {{-- RECENT ACTIVITY --}}
-                {{-- RECENT ACTIVITY --}}
-                <section
-                    class="flex h-130 min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-
-                    <div class="shrink-0 border-b border-gray-100 px-5 py-4">
-                        <h2 class="font-bold text-gray-900">
-                            Recent Activity
-                        </h2>
-                    </div>
-
-                    @if ($recentActivity->isEmpty())
-                        <div class="flex flex-1 items-center justify-center px-5 text-center">
-                            <p class="text-sm text-gray-500">
-                                No recent activity available.
-                            </p>
-                        </div>
-                    @else
-                        <div class="min-h-0 flex-1 overflow-y-auto divide-y divide-gray-100 scrollbar-hide">
-
-                            @foreach ($recentActivity as $activity)
-                                <div class="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <div class="flex items-start gap-3">
-                                        <div>
-                                            <p class="text-sm font-semibold text-gray-900">
-                                                {{ $customerName($activity) }}
-
-                                                <span class="font-normal text-gray-600">
-                                                    booked {{ $activity->service?->name ?? 'a service' }} -
-                                                    {{ $activity->service?->description ?? 'a description' }} -
-                                                    {{ $activity->service?->duration_minutes ?? 'a service' }} Minutes
-                                                </span>
-                                            </p>
-
-                                            <p class="mt-1 text-xs text-gray-500">
-                                                {{ $activity->created_at?->timezone('Asia/Manila')->format('M j, Y g:i A') }}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <span
-                                        class="inline-flex w-fit rounded-full px-3 py-1 text-xs font-semibold {{ $statusClasses($activity->status) }}">
-                                        {{ $statusLabel($activity) }}
-                                    </span>
-                                </div>
-                            @endforeach
-
-                        </div>
-                    @endif
-                </section>
             </div>
 
+
             {{-- + APPOINTMENT STATISTICS --}}
-            <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-
-                {{-- NEEDS ATTENTION --}}
-                <section
-                    class="flex h-90 min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-                    <div class="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-4">
-                        <h2 class="font-bold text-gray-900">
-                            Needs Attention
-                        </h2>
-                    </div>
-
-                    @if ($needsAttention->isEmpty())
-                        <div class="flex flex-1 items-center justify-center px-5 text-center">
-                            <p class="text-sm text-gray-500">
-                                No pending bookings or payment issues found.
-                            </p>
-                        </div>
-                    @else
-                        <div class="min-h-0 flex-1 overflow-y-auto divide-y divide-gray-100 scrollbar-hide">
-                            @foreach ($needsAttention as $item)
-                                @php
-                                    $paymentStatus = strtolower((string) $item->payment_status);
-
-                                    $isFailedPayment = $paymentStatus === 'failed';
-                                    $isPendingPayment = $paymentStatus === 'pending';
-                                    $isPendingBooking =
-                                        $item->status === \App\Enums\Admin\Appointment\AppointmentStatus::PENDING;
-                                @endphp
-
-                                <div class="px-5 py-4">
-                                    <div class="flex items-start gap-3">
-                                        <div
-                                            class="mt-0.5 rounded-lg p-2
-                                        {{ $isFailedPayment
-                                            ? 'bg-red-50 text-red-700'
-                                            : ($isPendingPayment
-                                                ? 'bg-amber-50 text-amber-700'
-                                                : 'bg-[#849753]/10 text-[#718343]') }}">
-                                            @if ($isFailedPayment)
-                                                <svg class="h-5 w-5" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path
-                                                        d="M12 9v4m0 4h.01M10.3 3.9L1.9 19a2 2 0 001.7 3h16.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"
-                                                        stroke-width="1.6" stroke-linecap="round" />
-                                                </svg>
-                                            @else
-                                                <svg class="h-5 w-5" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <circle cx="12" cy="12" r="9" stroke-width="1.6" />
-                                                    <path d="M12 7v5l3 2" stroke-width="1.6" stroke-linecap="round" />
-                                                </svg>
-                                            @endif
-                                        </div>
-
-                                        <div class="min-w-0 flex-1">
-                                            <p class="text-sm font-semibold text-gray-900">
-                                                {{ $customerName($item) }}
-                                            </p>
-
-                                            <p class="mt-1 text-xs leading-5 text-gray-500">
-                                                @if ($isFailedPayment)
-                                                    Payment failed — review payment status.
-                                                @elseif ($isPendingPayment)
-                                                    Payment pending — check payment progress.
-                                                @elseif ($isPendingBooking)
-                                                    New appointment awaiting confirmation.
-                                                @else
-                                                    Appointment requires review.
-                                                @endif
-                                            </p>
-
-                                            <p class="mt-2 text-xs font-medium text-gray-600">
-                                                {{ $item->service?->name ?? 'Appointment' }}
-                                            </p>
-
-                                            <p class="mt-1 text-xs text-gray-500">
-                                                {{ $item->appointment_date?->format('M j, Y') }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
-                </section>
-
-
-
+            <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_2.2fr]">
                 {{-- APPOINTMENT STATISTICS --}}
                 <section class="h-90 overflow-hidden rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
                     <div>
@@ -452,13 +452,30 @@
                     </div>
                 </section>
 
+
+
                 <section class="h-90 overflow-hidden rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-                    <div>
-                        <h2 class="font-bold text-gray-900">
-                            Therapist Status
-                        </h2>
+
+                    {{-- Header --}}
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h2 class="font-bold text-gray-900">
+                                Weekly Assigned Therapists
+                            </h2>
+
+                            <p class="mt-1 text-xs text-gray-500">
+                                Week {{ $currentWeekNumber }}
+                                ({{ $currentWeekStart->format('M d') }}
+                                - {{ $currentWeekEnd->format('M d, Y') }})
+                            </p>
+                        </div>
+
+                        <span class="shrink-0 rounded-full bg-[#849753]/10 px-3 py-1 text-xs font-semibold text-[#6F4E37]">
+                            {{ $weeklyAssignedTherapists->count() }} Assigned
+                        </span>
                     </div>
 
+                    {{-- Status Counts --}}
                     <div class="mt-4 flex flex-wrap gap-2">
                         <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
                             {{ $availableTherapistsCount }} Available
@@ -467,15 +484,32 @@
                         <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
                             {{ $busyTherapistsCount }} Busy
                         </span>
-
                     </div>
-                    @if ($therapists->isEmpty())
-                        <p class="py-8 text-center text-sm text-gray-500">
-                            No therapists found.
-                        </p>
+
+                    {{-- Assigned Therapists --}}
+                    @if ($weeklyAssignedTherapists->isEmpty())
+
+                        <div class="flex h-48 flex-col items-center justify-center text-center">
+                            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100">
+                                <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                        d="M17 20h5v-2a4 4 0 00-5.5-3.7M9 20H2v-2a4 4 0 015.5-3.7M16 20v-2a4 4 0 00-8 0v2m8-11a4 4 0 11-8 0 4 4 0 018 0zm5 1a3 3 0 10-6 0m-9 0a3 3 0 10-6 0" />
+                                </svg>
+                            </div>
+
+                            <p class="text-sm font-semibold text-gray-700">
+                                No therapists assigned
+                            </p>
+
+                            <p class="mt-1 text-xs text-gray-500">
+                                There are no therapists scheduled for this week.
+                            </p>
+                        </div>
                     @else
-                        <div class="mt-4 divide-y divide-gray-100">
-                            @foreach ($therapists as $therapist)
+                        {{-- Horizontal Therapist Cards --}}
+                        <div class="mt-5 flex gap-4 overflow-x-auto overflow-y-hidden pb-3">
+
+                            @foreach ($weeklyAssignedTherapists as $therapist)
                                 @php
                                     $therapistStatusClasses = match ($therapist->dashboard_status) {
                                         'available' => 'bg-green-100 text-green-800',
@@ -484,40 +518,49 @@
                                     };
                                 @endphp
 
-                                <div class="flex items-center justify-between gap-3 py-3">
-                                    <div class="flex min-w-0 items-center gap-3">
-                                        @if ($therapist->image)
-                                            <img src="{{ \Illuminate\Support\Str::startsWith($therapist->image, ['http://', 'https://'])
-                                                ? $therapist->image
-                                                : asset('storage/' . $therapist->image) }}"
-                                                alt="{{ $therapist->name }}" class="h-10 w-10 rounded-full object-cover">
-                                        @else
-                                            <div
-                                                class="flex h-10 w-10 items-center justify-center rounded-full bg-[#849753]/10 font-bold text-[#6F4E37]">
-                                                {{ strtoupper(substr($therapist->name, 0, 1)) }}
-                                            </div>
-                                        @endif
+                                <div
+                                    class="flex w-48 min-w-48 shrink-0 flex-col items-center rounded-xl border border-gray-100 bg-[#F8F6F2] p-4 text-center transition hover:border-[#849753]/40 hover:shadow-sm">
 
-                                        <div class="min-w-0">
-                                            <p class="truncate text-sm font-semibold text-gray-900">
-                                                {{ $therapist->name }}
-                                            </p>
-                                            <p class="mt-1 truncate text-xs text-gray-500">
-                                                {{ $therapist->specialty ?? 'Massage Therapist' }}
-                                            </p>
+                                    {{-- Profile Image --}}
+                                    @if ($therapist->image)
+                                        <img src="{{ \Illuminate\Support\Str::startsWith($therapist->image, ['http://', 'https://'])
+                                            ? $therapist->image
+                                            : asset('storage/' . $therapist->image) }}"
+                                            alt="{{ $therapist->name }}"
+                                            class="h-16 w-16 rounded-full border-2 border-white object-cover shadow-sm">
+                                    @else
+                                        <div
+                                            class="flex h-16 w-16 items-center justify-center rounded-full bg-[#849753]/15 text-xl font-bold text-[#6F4E37]">
+                                            {{ strtoupper(substr($therapist->name, 0, 1)) }}
                                         </div>
-                                    </div>
+                                    @endif
 
+                                    {{-- Name --}}
+                                    <p class="mt-3 w-full truncate text-sm font-bold text-gray-900">
+                                        {{ $therapist->name }}
+                                    </p>
+
+                                    {{-- Specialty --}}
+                                    <p class="mt-1 w-full truncate text-xs text-gray-500">
+                                        {{ $therapist->specialty ?? 'Massage Therapist' }}
+                                    </p>
+
+                                    {{-- Status --}}
                                     <span
-                                        class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold {{ $therapistStatusClasses }}">
+                                        class="mt-3 rounded-full px-3 py-1 text-xs font-semibold {{ $therapistStatusClasses }}">
                                         {{ ucfirst($therapist->dashboard_status) }}
                                     </span>
+
                                 </div>
                             @endforeach
+
                         </div>
+
                     @endif
 
                 </section>
+
+
             </div>
 
 

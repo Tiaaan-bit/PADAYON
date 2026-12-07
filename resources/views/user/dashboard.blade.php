@@ -307,9 +307,16 @@
                                     </div>
 
 
-                                    {{-- Appointment Indicator --}}
-                                    <div x-show="day.events.length > 0" class="flex justify-center mt-1 relative z-10">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-[#849753]"></span>
+
+                                    {{-- Appointment Status Indicators --}}
+                                    <div x-show="day.events.length > 0"
+                                        class="flex flex-wrap justify-center items-center gap-0.5 mt-1 relative z-10">
+                                        <template x-for="event in day.events"
+                                            :key="event.id ?? event.date + event.time + event.title">
+                                            <span class="w-1.5 h-1.5 rounded-full"
+                                                :class="statusIndicatorClass(event.status)"
+                                                :title="statusLabel(event.status)"></span>
+                                        </template>
                                     </div>
 
 
@@ -384,14 +391,13 @@
                                                         <p class="text-sm font-semibold text-gray-800"
                                                             x-text="event.time + ' - ' + event.end_time"></p>
 
-                                                        <span
-                                                            class="text-sm px-1.5 py-0.5
-                                               rounded-full
-                                               bg-[#849753]/10
-                                               text-[#526333]"
-                                                            x-text="event.status">
 
-                                                        </span>
+                                                        {{-- Appointment Status --}}
+                                                        <span
+                                                            class="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold"
+                                                            :class="statusBadgeClass(event.status)"
+                                                            x-text="statusLabel(event.status)"></span>
+
 
                                                     </div>
 
@@ -783,10 +789,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |--------------------------------------------------------------------------
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Appointment Hover Popup
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |--------------------------------------------------------------------------
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Appointment Hover Popup
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    */
 
         .calendar-popup {
             visibility: hidden;
@@ -804,10 +810,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |--------------------------------------------------------------------------
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Hover Highlight
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |--------------------------------------------------------------------------
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Hover Highlight
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |--------------------------------------------------------------------------
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    */
 
         .calendar-highlight {
             opacity: 0;
@@ -1101,6 +1107,94 @@
                     );
 
                 },
+
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | Normalize Appointment Status
+                |--------------------------------------------------------------------------
+                */
+
+                normalizeStatus(status) {
+                    return String(status ?? '')
+                        .toLowerCase()
+                        .trim()
+                        .replace(/[_-]+/g, ' ');
+                },
+
+                /*
+                |--------------------------------------------------------------------------
+                | Appointment Status Label
+                |--------------------------------------------------------------------------
+                */
+
+                statusLabel(status) {
+
+                    const normalized = this.normalizeStatus(status);
+
+                    const labels = {
+                        pending: 'Pending',
+                        confirm: 'Confirmed',
+                        confirmed: 'Confirmed',
+                        completed: 'Completed',
+                        rejected: 'Rejected',
+                        cancelled: 'Cancelled',
+                        'no show': 'No Show',
+                        failed: 'Failed',
+                    };
+
+                    return labels[normalized] ?? 'Unknown';
+                },
+
+                /*
+                |--------------------------------------------------------------------------
+                | Calendar Indicator Colors
+                |--------------------------------------------------------------------------
+                */
+
+                statusIndicatorClass(status) {
+
+                    const normalized = this.normalizeStatus(status);
+
+                    const colors = {
+                        pending: 'bg-[#849753]',
+                        confirm: 'bg-[#849753]',
+                        confirmed: 'bg-[#849753]',
+                        completed: 'bg-[#849753]',
+                        rejected: 'bg-[#849753]',
+                        cancelled: 'bg-[#849753]',
+                        'no show': 'bg-[#849753]',
+                        failed: 'bg-[#849753]',
+                    };
+
+                    return colors[normalized] ?? 'bg-gray-400';
+                },
+
+                /*
+                |--------------------------------------------------------------------------
+                | Popup Status Badge Colors
+                |--------------------------------------------------------------------------
+                */
+
+                statusBadgeClass(status) {
+
+                    const normalized = this.normalizeStatus(status);
+
+                    const colors = {
+                        pending: 'bg-[#849753] text-white',
+                        confirm: 'bg-[#849753] text-white',
+                        confirmed: 'bg-[#849753] text-white',
+                        completed: 'bg-[#849753] text-white',
+                        rejected: 'bg-[#849753] text-white',
+                        cancelled: 'bg-[#849753] text-white',
+                        'no show': 'bg-[#849753] text-white',
+                        failed: 'bg-[#849753] text-white',
+                    };
+
+                    return colors[normalized] ?? 'bg-gray-100 text-gray-600';
+                },
+
 
 
                 /*

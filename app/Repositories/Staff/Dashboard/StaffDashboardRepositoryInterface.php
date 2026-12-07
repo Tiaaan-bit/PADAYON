@@ -9,6 +9,8 @@ interface StaffDashboardRepositoryInterface
 {
     public function getTodayAppointments(Carbon $today): Collection;
 
+    public function getAppointmentsBetweenDates(Carbon $startDate, Carbon $endDate): Collection;
+
     public function getTodayAppointmentsCount(Carbon $today): int;
 
     public function getPendingAppointmentsCount(Carbon $today): int;
@@ -19,7 +21,5 @@ interface StaffDashboardRepositoryInterface
 
     public function getBusyTherapistIds(Carbon $now): Collection;
 
-    public function getNeedsAttention(Carbon $today): Collection;
-
-    public function getRecentActivity(): Collection;
+    public function getWeeklyAssignedTherapists(int $year, int $month, int $weekNumber): Collection;
 }
