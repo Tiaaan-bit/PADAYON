@@ -10,7 +10,10 @@ class StaffTransactionRepository implements StaffTransactionRepositoryInterface
 {
     public function getAll(?string $date = null, ?string $paymentMethod = null, ?string $paymentType = null): LengthAwarePaginator
     {
-        $query = UsersAppointments::with(['user', 'walkInCustomer', 'service', 'therapist', 'addOn'])->latest();
+        $query = UsersAppointments::query()
+            ->notArchived()
+            ->with(['user', 'walkInCustomer', 'service', 'therapist', 'addOn'])
+            ->latest();
 
         if ($date) {
             $query->whereDate('appointment_date', $date);
@@ -29,7 +32,9 @@ class StaffTransactionRepository implements StaffTransactionRepositoryInterface
 
     public function getAllForTotals(): Collection
     {
-        return UsersAppointments::with(['service'])
+        return UsersAppointments::query()
+            ->notArchived()
+            ->with(['service'])
             ->latest()
             ->get();
     }

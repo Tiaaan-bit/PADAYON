@@ -189,6 +189,9 @@ Route::middleware('auth.admin')->prefix('admin')->name('admin.')->group(function
 
     //---Admin Appointment Controller---//
     Route::get('/appointments', [AdminAppointmentsController::class, 'index'])->name('appointments');
+    Route::get('/appointments/archived', [AdminAppointmentsController::class, 'archived'])->name('appointments.archived');
+    Route::patch('/appointments/{appointment}/archive', [AdminAppointmentsController::class, 'archive'])->name('appointments.archive');
+    Route::patch('/appointments/{appointment}/restore', [AdminAppointmentsController::class, 'restore'])->name('appointments.restore');
     Route::put('/appointments/{appointment}/status', [AdminAppointmentsController::class, 'updateStatus'])->name('appointments.updateStatus');
     Route::put('/appointments/{appointment}/cancel', [AdminAppointmentsController::class, 'cancel'])->name('appointments.cancel');
     Route::post('/appointments/{appointment}/therapist-change-request', [AdminAppointmentsController::class, 'requestTherapistChange'])->name('appointments.therapist-change.request');
@@ -198,8 +201,6 @@ Route::middleware('auth.admin')->prefix('admin')->name('admin.')->group(function
     Route::post('/transactions/{appointment}/mark-paid', [AdminTransactionsController::class, 'markAsPaid'])->name('transactions.mark-paid');
 
     //---Admin Reports Controller---//
-    Route::get('/reports', [AdminReportsController::class, 'reports'])->name('reports');
-    //--- Admin Reports ---//
     Route::get('/reports', [AdminReportsController::class, 'reports'])->name('reports');
     Route::get('/reports/export/excel', [AdminReportsController::class, 'exportExcel'])->name('reports.export.excel');
     Route::get('/reports/export/pdf', [AdminReportsController::class, 'exportPdf'])->name('reports.export.pdf');

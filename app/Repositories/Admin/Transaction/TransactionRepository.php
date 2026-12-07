@@ -10,7 +10,10 @@ class TransactionRepository implements TransactionRepositoryInterface
 {
     public function getAll(?string $date = null, ?string $paymentMethod = null, ?string $paymentType = null): LengthAwarePaginator
     {
-        $query = UsersAppointments::with(['user', 'walkInCustomer', 'service', 'therapist', 'addOn'])->latest();
+        $query = UsersAppointments::query()
+            ->notArchived()
+            ->with(['user', 'walkInCustomer', 'service', 'therapist', 'addOn'])
+            ->latest();
 
         if ($date) {
             $query->whereDate('appointment_date', $date);
@@ -24,12 +27,14 @@ class TransactionRepository implements TransactionRepositoryInterface
             $query->where('payment_type', $paymentType);
         }
 
-        return $query->latest()->paginate(5)->withQueryString();
+        return $query->paginate(5)->withQueryString();
     }
 
     public function getAllForTotals(): Collection
     {
-        return UsersAppointments::with(['service'])
+        return UsersAppointments::query()
+            ->notArchived()
+            ->with(['service'])
             ->latest()
             ->get();
     }

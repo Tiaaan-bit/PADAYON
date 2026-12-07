@@ -10,8 +10,52 @@ class AppointmentRepository implements AppointmentRepositoryInterface
 {
     public function getAppointmentPageData(array $filters): array
     {
-        $query = UsersAppointments::with(['user', 'walkInCustomer', 'service', 'therapist', 'addOn'])->latest();
-        
+        $query = UsersAppointments::query()
+            ->notArchived()
+            ->with(['user', 'walkInCustomer', 'service', 'therapist', 'addOn'])
+            ->latest();
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['service'])) {
+            $query->where('service_id', $filters['service']);
+        }
+
+        if (!empty($filters['appointment_date'])) {
+            $query->whereDate('appointment_date', $filters['appointment_date']);
+        }
+
+        // Active appointment statistics only
+        $activeAppointments = UsersAppointments::query()->notArchived();
+
+        return [
+            'totalAppointments' => (clone $activeAppointments)->count(),
+
+            'totalConfirmed' => (clone $activeAppointments)->where('status', AppointmentStatus::CONFIRMED->value)->count(),
+
+            'totalRejected' => (clone $activeAppointments)->where('status', AppointmentStatus::REJECTED->value)->count(),
+
+            'totalPending' => (clone $activeAppointments)->where('status', AppointmentStatus::PENDING->value)->count(),
+
+            'totalCancelled' => (clone $activeAppointments)->where('status', AppointmentStatus::CANCELLED->value)->count(),
+
+            'totalNoShow' => (clone $activeAppointments)->where('status', AppointmentStatus::NO_SHOW->value)->count(),
+
+            'appointments' => $query->paginate(5)->withQueryString(),
+
+            'services' => Services::orderBy('name')->get(),
+        ];
+    }
+
+    public function getArchivedAppointmentPageData(array $filters): array
+    {
+        $query = UsersAppointments::query()
+            ->archived()
+            ->with(['user', 'walkInCustomer', 'service', 'therapist', 'addOn', 'archiver'])
+            ->latest('archived_at');
+
         if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
@@ -25,19 +69,9 @@ class AppointmentRepository implements AppointmentRepositoryInterface
         }
 
         return [
-            'totalAppointments' => UsersAppointments::count(),
+            'totalArchivedAppointments' => UsersAppointments::archived()->count(),
 
-            'totalConfirmed' => UsersAppointments::where('status', 'confirm')->count(),
-
-            'totalRejected' => UsersAppointments::where('status', 'rejected')->count(),
-
-            'totalPending' => UsersAppointments::where('status', 'pending')->count(),
-
-            'totalCancelled' => UsersAppointments::where('status', 'cancelled')->count(),
-
-            'totalNoShow' => UsersAppointments::where('status', 'no show')->count(),
-
-            'appointments' => $query->paginate(5)->withQueryString(),
+            'appointments' => $query->paginate(10)->withQueryString(),
 
             'services' => Services::orderBy('name')->get(),
         ];

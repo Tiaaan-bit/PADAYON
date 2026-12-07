@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use App\Enums\Admin\Appointment\AppointmentStatus;
-use App\Models\WalkInCustomer;
 
 class UsersAppointments extends Model
 {
@@ -43,6 +43,10 @@ class UsersAppointments extends Model
         'therapist_change_reason',
         'therapist_change_requested_at',
         'therapist_change_responded_at',
+
+        // Appointment archiving
+        'archived_at',
+        'archived_by',
     ];
 
     protected $casts = [
@@ -59,7 +63,17 @@ class UsersAppointments extends Model
         'status' => AppointmentStatus::class,
         'therapist_change_requested_at' => 'datetime',
         'therapist_change_responded_at' => 'datetime',
+
+        // Appointment archiving
+        'archived_at' => 'datetime',
+        'archived_by' => 'integer',
     ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
 
     public function user()
     {
@@ -80,10 +94,54 @@ class UsersAppointments extends Model
     {
         return $this->belongsTo(AddOns::class, 'add_on_id');
     }
+
     public function walkInCustomer()
     {
         return $this->belongsTo(WalkInCustomer::class, 'walk_in_customer_id');
     }
+
+    public function archiver()
+    {
+        return $this->belongsTo(User::class, 'archived_by');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Archiving Scopes
+    |--------------------------------------------------------------------------
+    */
+
+    public function scopeArchived(Builder $query): Builder
+    {
+        return $query->whereNotNull('archived_at');
+    }
+
+    public function scopeNotArchived(Builder $query): Builder
+    {
+        return $query->whereNull('archived_at');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Archiving Helpers
+    |--------------------------------------------------------------------------
+    */
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    public function isArchivable(): bool
+    {
+        return !$this->isArchived() && in_array($this->status, [AppointmentStatus::COMPLETED, AppointmentStatus::CANCELLED, AppointmentStatus::REJECTED, AppointmentStatus::NO_SHOW, AppointmentStatus::FAILED], true);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Therapist Change Helpers
+    |--------------------------------------------------------------------------
+    */
 
     public function hasPendingTherapistChangeRequest(): bool
     {
@@ -92,10 +150,6 @@ class UsersAppointments extends Model
 
     public function hasTherapistChangeRequest(): bool
     {
-        return in_array(
-            $this->therapist_change_status,
-            ['pending', 'completed'],
-            true
-        );
+        return in_array($this->therapist_change_status, ['pending', 'completed'], true);
     }
 }

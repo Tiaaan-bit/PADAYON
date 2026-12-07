@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use App\Enums\Admin\Appointment\AppointmentStatus;
 use App\Actions\Appointment\RequestTherapistChange;
+use App\Actions\Admin\Appointment\ArchiveAppointment;
+use App\Actions\Admin\Appointment\RestoreAppointment;
+use App\Models\User;
 
 class AdminAppointmentsController extends Controller
 {
@@ -57,5 +60,36 @@ class AdminAppointmentsController extends Controller
         $requestTherapistChange->execute($appointment, $validated['reason']);
 
         return back()->with('success', 'Therapist change request sent to the customer successfully.');
+    }
+
+    public function archived(Request $request): View
+    {
+        $data = $this->appointmentRepository->getArchivedAppointmentPageData($request->all());
+
+        return view('admin.archived-appointments', $data);
+    }
+
+    public function archive(Request $request, UsersAppointments $appointment, ArchiveAppointment $archiveAppointment): RedirectResponse
+    {
+        Gate::authorize('archive', $appointment);
+
+        $admin = $request->user();
+
+        if (!$admin instanceof User) {
+            abort(403);
+        }
+
+        $archiveAppointment->execute($appointment, $admin);
+
+        return back()->with('success', 'Appointment archived successfully.');
+    }
+
+    public function restore(UsersAppointments $appointment, RestoreAppointment $restoreAppointment): RedirectResponse
+    {
+        Gate::authorize('restore', $appointment);
+
+        $restoreAppointment->execute($appointment);
+
+        return back()->with('success', 'Appointment restored successfully.');
     }
 }

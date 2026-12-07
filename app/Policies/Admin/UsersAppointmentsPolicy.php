@@ -21,4 +21,14 @@ class UsersAppointmentsPolicy
     {
         return $user->isAdmin();
     }
+
+    public function archive(User $user, UsersAppointments $appointment): bool
+    {
+        return $user->isAdmin() && $appointment->isArchivable();
+    }
+
+    public function restore(User $user, UsersAppointments $appointment): bool
+    {
+        return $user->isAdmin() && $appointment->isArchived();
+    }
 }

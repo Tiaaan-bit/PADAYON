@@ -30,6 +30,11 @@
                     Manage Transactions
                 </a>
 
+                <a href="{{ route('admin.appointments.archived') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                    Archived Appointments
+                </a>
+
             </div>
 
             <div class="mb-6">
@@ -820,6 +825,9 @@
                                                 selectedStatus: '',
                                                 selectedLabel: '',
                                             
+                                                showArchiveConfirm: false,
+                                                archiveLoading: false,
+                                            
                                                 openConfirm(status, label) {
                                                     this.selectedStatus = status;
                                                     this.selectedLabel = label;
@@ -832,6 +840,13 @@
                                             
                                                     this.loading = true;
                                                     this.$refs.statusForm.submit();
+                                                },
+                                            
+                                                submitArchive() {
+                                                    if (this.archiveLoading) return;
+                                            
+                                                    this.archiveLoading = true;
+                                                    this.$refs.archiveForm.submit();
                                                 }
                                             }" class="relative w-full max-w-35">
 
@@ -971,6 +986,113 @@
                                                             AppointmentStatus::COMPLETED => 'Completed',
                                                         } }}
                                                     </button>
+                                                @endif
+
+                                                {{-- ================================================= --}}
+                                                {{-- ARCHIVE APPOINTMENT --}}
+                                                {{-- ================================================= --}}
+
+                                                @if ($appointment->isArchivable())
+                                                    <button type="button" @click="showArchiveConfirm = true"
+                                                        class="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100">
+
+                                                        <svg class="h-4 w-4" fill="none" stroke="currentColor"
+                                                            viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                                stroke-width="2" d="M3 7h18M5 7l1 13h12l1-13M9 7V4h6v3" />
+                                                        </svg>
+
+                                                        Archive
+                                                    </button>
+
+                                                    {{-- HIDDEN ARCHIVE FORM --}}
+                                                    <form x-ref="archiveForm"
+                                                        action="{{ route('admin.appointments.archive', $appointment->id) }}"
+                                                        method="POST" class="hidden">
+
+                                                        @csrf
+                                                        @method('PATCH')
+
+                                                    </form>
+
+                                                    {{-- ARCHIVE CONFIRMATION MODAL --}}
+                                                    <div x-cloak x-show="showArchiveConfirm" x-transition.opacity
+                                                        class="fixed inset-0 z-120 flex items-center justify-center bg-black/50 p-4">
+
+                                                        <div @click.outside="if (!archiveLoading) showArchiveConfirm = false"
+                                                            x-transition.scale
+                                                            class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+
+                                                            {{-- NORMAL CONTENT --}}
+                                                            <div x-show="!archiveLoading">
+
+                                                                <div
+                                                                    class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50">
+
+                                                                    <svg class="h-7 w-7 text-red-500" fill="none"
+                                                                        stroke="currentColor" viewBox="0 0 24 24">
+                                                                        <path stroke-linecap="round"
+                                                                            stroke-linejoin="round" stroke-width="2"
+                                                                            d="M3 7h18M5 7l1 13h12l1-13M9 7V4h6v3" />
+                                                                    </svg>
+
+                                                                </div>
+
+                                                                <h3 class="text-center text-lg font-bold text-gray-800">
+                                                                    Archive Appointment?
+                                                                </h3>
+
+                                                                <p class="mt-2 text-center text-sm text-gray-500">
+                                                                    Are you sure you want to archive appointment
+                                                                    <span class="font-semibold text-gray-800">
+                                                                        #{{ $appointment->id }}
+                                                                    </span>?
+                                                                </p>
+
+                                                                <p class="mt-2 text-center text-xs text-gray-400">
+                                                                    This appointment will disappear from the active
+                                                                    appointment
+                                                                    listings but its historical records will be preserved.
+                                                                </p>
+
+                                                                <div class="mt-6 flex gap-3">
+
+                                                                    <button type="button"
+                                                                        @click="showArchiveConfirm = false"
+                                                                        class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100">
+                                                                        Cancel
+                                                                    </button>
+
+                                                                    <button type="button" @click="submitArchive()"
+                                                                        class="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700">
+                                                                        Archive Appointment
+                                                                    </button>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                            {{-- LOADING CONTENT --}}
+                                                            <div x-cloak x-show="archiveLoading" x-transition.opacity
+                                                                class="py-5 text-center">
+
+                                                                <div
+                                                                    class="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-red-600">
+                                                                </div>
+
+                                                                <h3 class="mt-5 text-base font-bold text-gray-800">
+                                                                    Archiving Appointment
+                                                                </h3>
+
+                                                                <p class="mt-2 text-sm text-gray-500">
+                                                                    Please wait while we archive this appointment...
+                                                                </p>
+
+                                                            </div>
+
+                                                        </div>
+
+                                                    </div>
                                                 @endif
 
                                             </div>

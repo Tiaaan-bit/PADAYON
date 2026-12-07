@@ -10,7 +10,10 @@ class StaffAppointmentRepository implements StaffAppointmentRepositoryInterface
 {
     public function getAppointmentPageData(array $filters): array
     {
-        $query = UsersAppointments::with(['user', 'walkInCustomer', 'service', 'therapist', 'addOn'])->latest();
+        $query = UsersAppointments::query()
+            ->notArchived()
+            ->with(['user', 'walkInCustomer', 'service', 'therapist', 'addOn'])
+            ->latest();
 
         if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
@@ -25,7 +28,6 @@ class StaffAppointmentRepository implements StaffAppointmentRepositoryInterface
         }
 
         return [
-
             'appointments' => $query->paginate(5)->withQueryString(),
 
             'services' => Services::orderBy('name')->get(),
