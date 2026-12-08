@@ -9,6 +9,7 @@ use App\Models\UsersAppointments;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use App\Models\TherapistWeeklyAssignment;
 
 class DashboardRepository implements DashboardRepositoryInterface
 {
@@ -104,6 +105,11 @@ class DashboardRepository implements DashboardRepositoryInterface
     public function getBusyTherapistIds(Carbon $now): Collection
     {
         return UsersAppointments::query()->whereNotNull('therapist_id')->whereDate('appointment_date', $now->toDateString())->where('status', AppointmentStatus::CONFIRMED->value)->where('appointment_time', '<=', $now->format('H:i:s'))->where('appointment_end_time', '>', $now->format('H:i:s'))->pluck('therapist_id')->unique()->values();
+    }
+
+    public function getWeeklyAssignedTherapists(int $year, int $month, int $weekNumber): Collection
+    {
+        return TherapistWeeklyAssignment::query()->with('therapist')->where('year', $year)->where('month', $month)->where('week_number', $weekNumber)->get()->pluck('therapist')->filter()->unique('id')->values();
     }
 
     /**

@@ -21,8 +21,39 @@ class AdminDashboardService
 
         $appointments = $this->dashboardRepository->getTodayAppointments($today);
 
-        $therapists = $this->prepareTherapistStatuses($this->dashboardRepository->getTherapists(), $this->dashboardRepository->getBusyTherapistIds($now));
 
+        /*
+        |--------------------------------------------------------------------------
+        | Fixed 7-Day Therapist Assignment Period
+        |--------------------------------------------------------------------------
+        */
+        $weekNumber = (int) ceil($now->day / 7);
+
+        $weekStart = $now
+            ->copy()
+            ->startOfMonth()
+            ->addDays(($weekNumber - 1) * 7);
+
+        $weekEnd = $weekStart->copy()->addDays(6);
+
+        if ($weekEnd->gt($now->copy()->endOfMonth())) {
+            $weekEnd = $now->copy()->endOfMonth();
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Therapists
+        |--------------------------------------------------------------------------
+        */
+        $busyTherapistIds = $this->dashboardRepository->getBusyTherapistIds($now);
+
+        // All therapists.
+        $therapists = $this->prepareTherapistStatuses($this->dashboardRepository->getTherapists(), $busyTherapistIds);
+
+        // Therapists assigned to the current fixed 7-day period.
+        $weeklyAssignedTherapists = $this->dashboardRepository->getWeeklyAssignedTherapists($now->year, $now->month, $weekNumber);
+
+        $weeklyAssignedTherapists = $this->prepareTherapistStatuses($weeklyAssignedTherapists, $busyTherapistIds);
         $weeklyRevenue = $this->prepareWeeklyRevenue($this->dashboardRepository->getWeeklyRevenue($startOfWeek, $endOfWeek), $startOfWeek);
 
         $appointmentStatistics = $this->prepareAppointmentStatistics($this->dashboardRepository->getAppointmentStatistics($today));
@@ -37,13 +68,20 @@ class AdminDashboardService
 
             'todayRevenue' => $this->dashboardRepository->getTodayRevenue($today),
 
+            // Therapists.
             'therapists' => $therapists,
 
-            'availableTherapistsCount' => $therapists->where('dashboard_status', 'available')->count(),
+            'weeklyAssignedTherapists' => $weeklyAssignedTherapists,
 
-            'busyTherapistsCount' => $therapists->where('dashboard_status', 'busy')->count(),
+            'currentWeekNumber' => $weekNumber,
 
-            'needsAttention' => $this->dashboardRepository->getNeedsAttention($today),
+            'currentWeekStart' => $weekStart,
+
+            'currentWeekEnd' => $weekEnd,
+
+            'availableTherapistsCount' => $weeklyAssignedTherapists->where('dashboard_status', 'available')->count(),
+
+            'busyTherapistsCount' => $weeklyAssignedTherapists->where('dashboard_status', 'busy')->count(),
 
             'weeklyRevenue' => $weeklyRevenue,
 
@@ -55,7 +93,6 @@ class AdminDashboardService
 
             'popularServices' => $this->dashboardRepository->getPopularServices($today),
 
-            'recentActivity' => $this->dashboardRepository->getRecentActivity(),
         ];
     }
 

@@ -23,6 +23,8 @@ interface DashboardRepositoryInterface
 
     public function getBusyTherapistIds(Carbon $now): Collection;
 
+    public function getWeeklyAssignedTherapists(int $year, int $month, int $weekNumber): Collection;
+
     public function getNeedsAttention(Carbon $today): Collection;
 
     public function getPopularServices(Carbon $today): Collection;

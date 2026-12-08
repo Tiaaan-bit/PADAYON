@@ -382,16 +382,28 @@
 
 
 
-                {{-- THERAPIST STATUS --}}
                 <section class="rounded-2xl border-4 border-[#849753] bg-white p-5 shadow-sm">
-                    <div class="flex items-center justify-between">
+
+                    {{-- Header --}}
+                    <div class="flex items-start justify-between gap-2">
                         <div>
                             <h2 class="font-bold text-gray-900">
-                                Therapist Status
+                                Weekly Assigned Therapists
                             </h2>
+
+                            <p class="mt-1 text-xs text-gray-500">
+                                Week {{ $currentWeekNumber }}
+                                ({{ $currentWeekStart->format('M d') }}
+                                - {{ $currentWeekEnd->format('M d, Y') }})
+                            </p>
                         </div>
+
+                        <span class="shrink-0 rounded-full bg-[#849753]/10 px-3 py-1 text-xs font-semibold text-[#6F4E37]">
+                            {{ $weeklyAssignedTherapists->count() }} Assigned
+                        </span>
                     </div>
 
+                    {{-- Status Counts --}}
                     <div class="mt-4 flex flex-wrap gap-2">
                         <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
                             {{ $availableTherapistsCount }} Available
@@ -400,16 +412,30 @@
                         <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
                             {{ $busyTherapistsCount }} Busy
                         </span>
-
                     </div>
 
-                    @if ($therapists->isEmpty())
-                        <p class="py-8 text-center text-sm text-gray-500">
-                            No therapists found.
-                        </p>
+                    {{-- Assigned Therapists --}}
+                    @if ($weeklyAssignedTherapists->isEmpty())
+
+                        <div class="flex h-48 flex-col items-center justify-center text-center">
+                            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100">
+                                <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                        d="M17 20h5v-2a4 4 0 00-5.5-3.7M9 20H2v-2a4 4 0 015.5-3.7M16 20v-2a4 4 0 00-8 0v2m8-11a4 4 0 11-8 0 4 4 0 018 0zm5 1a3 3 0 10-6 0m-9 0a3 3 0 10-6 0" />
+                                </svg>
+                            </div>
+
+                            <p class="text-sm font-semibold text-gray-700">
+                                No therapists assigned
+                            </p>
+
+                            <p class="mt-1 text-xs text-gray-500">
+                                There are no therapists scheduled for this week.
+                            </p>
+                        </div>
                     @else
-                        <div class="mt-4 divide-y divide-gray-100">
-                            @foreach ($therapists as $therapist)
+                        <div class="mt-5 flex flex-col gap-3">
+                            @foreach ($weeklyAssignedTherapists as $therapist)
                                 @php
                                     $therapistStatusClasses = match ($therapist->dashboard_status) {
                                         'available' => 'bg-green-100 text-green-800',
@@ -418,40 +444,48 @@
                                     };
                                 @endphp
 
-                                <div class="flex items-center justify-between gap-3 py-3">
-                                    <div class="flex min-w-0 items-center gap-3">
-                                        @if ($therapist->image)
-                                            <img src="{{ \Illuminate\Support\Str::startsWith($therapist->image, ['http://', 'https://'])
-                                                ? $therapist->image
-                                                : asset('storage/' . $therapist->image) }}"
-                                                alt="{{ $therapist->name }}" class="h-10 w-10 rounded-full object-cover">
-                                        @else
-                                            <div
-                                                class="flex h-10 w-10 items-center justify-center rounded-full bg-[#849753]/10 font-bold text-[#6F4E37]">
-                                                {{ strtoupper(substr($therapist->name, 0, 1)) }}
-                                            </div>
-                                        @endif
+                                <div
+                                    class="flex items-center gap-3 rounded-xl border border-gray-100 bg-[#F8F6F2] p-3 transition hover:border-[#849753]/40 hover:shadow-sm">
 
-                                        <div class="min-w-0">
-                                            <p class="truncate text-sm font-semibold text-gray-900">
-                                                {{ $therapist->name }}
-                                            </p>
-                                            <p class="mt-1 truncate text-xs text-gray-500">
-                                                {{ $therapist->specialty ?? 'Massage Therapist' }}
-                                            </p>
+                                    {{-- Profile Image --}}
+                                    @if ($therapist->image)
+                                        <img src="{{ \Illuminate\Support\Str::startsWith($therapist->image, ['http://', 'https://'])
+                                            ? $therapist->image
+                                            : asset('storage/' . $therapist->image) }}"
+                                            alt="{{ $therapist->name }}"
+                                            class="h-12 w-12 shrink-0 rounded-full border-2 border-white object-cover shadow-sm">
+                                    @else
+                                        <div
+                                            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#849753]/15 text-lg font-bold text-[#6F4E37]">
+                                            {{ strtoupper(substr($therapist->name, 0, 1)) }}
                                         </div>
+                                    @endif
+
+                                    {{-- Therapist Information --}}
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-bold text-gray-900">
+                                            {{ $therapist->name }}
+                                        </p>
+
+                                        <p class="mt-0.5 truncate text-xs text-gray-500">
+                                            {{ $therapist->specialty ?? 'Massage Therapist' }}
+                                        </p>
                                     </div>
 
+                                    {{-- Status --}}
                                     <span
                                         class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold {{ $therapistStatusClasses }}">
                                         {{ ucfirst($therapist->dashboard_status) }}
                                     </span>
+
                                 </div>
                             @endforeach
-                        </div>
-                    @endif
-                </section>
 
+                        </div>
+
+                    @endif
+
+                </section>
 
                 {{-- POPULAR SERVICES --}}
                 <section class="rounded-2xl border-4 border-[#849753] bg-white p-5 shadow-sm">
