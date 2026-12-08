@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use App\Enums\Admin\Appointment\AppointmentStatus;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Models\TherapistFeedback;
+
 
 class UsersAppointments extends Model
 {
@@ -74,6 +77,11 @@ class UsersAppointments extends Model
     | Relationships
     |--------------------------------------------------------------------------
     */
+
+    public function feedback(): HasOne
+    {
+        return $this->hasOne(TherapistFeedback::class, 'appointment_id');
+    }
 
     public function user()
     {

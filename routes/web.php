@@ -120,7 +120,7 @@ Route::middleware('auth.user')->prefix('user')->name('user.')->group(function ()
 
     //---User Therapist---//
     Route::get('/therapists', [TherapistsController::class, 'index'])->name('therapists.index');
-    Route::post('/therapists/{therapist}/feedback', [TherapistsController::class, 'storeFeedback'])->name('therapists.feedback');
+    Route::post('/therapists/{therapist}/appointments/{appointment}/feedback', [TherapistsController::class, 'storeFeedback'])->name('therapists.feedback');
 
     //---User Profile---//
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile');

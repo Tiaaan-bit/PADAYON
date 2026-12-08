@@ -7,13 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TherapistFeedback extends Model
 {
-    protected $fillable = [
-        'user_id',
-        'therapist_id',
-        'appointment_id',
-        'rating',
-        'comment',
-    ];
+    protected $table = 'therapist_feedback';
+
+    protected $fillable = ['user_id', 'therapist_id', 'appointment_id', 'rating', 'comment'];
 
     protected $casts = [
         'rating' => 'integer',
