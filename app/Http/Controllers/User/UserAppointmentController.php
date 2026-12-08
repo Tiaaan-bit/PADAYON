@@ -6,13 +6,15 @@ use App\Enums\Admin\Appointment\AppointmentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AddOns;
 use App\Models\Services;
+use App\Models\TherapistDailyAvailability;
 use App\Models\Therapists;
+use App\Models\TherapistWeeklyAssignment;
 use App\Models\User;
 use App\Models\UsersAppointments;
 use App\Models\WebsiteSetting;
+use App\Notifications\AppointmentPendingNotification;
 use App\Services\PayMongoService;
 use App\Support\BookingRules;
-use App\Notifications\AppointmentPendingNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +23,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
-use App\Models\TherapistWeeklyAssignment;
 
 class UserAppointmentController extends Controller
 {
@@ -65,31 +66,34 @@ class UserAppointmentController extends Controller
 
     private function getWeekNumber(string $date): int
     {
-        $selectedDate = Carbon::createFromFormat(
-            'Y-m-d',
-            $date,
-            $this->timezone
-        );
+        $selectedDate = Carbon::createFromFormat('Y-m-d', $date, $this->timezone);
 
         return (int) ceil($selectedDate->day / 7);
     }
 
-    private function isTherapistAssignedToDate(
-        int $therapistId,
-        string $date
-    ): bool {
-        $selectedDate = Carbon::createFromFormat(
-            'Y-m-d',
-            $date,
-            $this->timezone
-        );
+    private function isTherapistAssignedToDate(int $therapistId, string $date): bool
+    {
+        $selectedDate = Carbon::createFromFormat('Y-m-d', $date, $this->timezone);
 
-        return TherapistWeeklyAssignment::query()
-            ->where('therapist_id', $therapistId)
-            ->where('year', $selectedDate->year)
-            ->where('month', $selectedDate->month)
-            ->where('week_number', $this->getWeekNumber($date))
-            ->exists();
+        return TherapistWeeklyAssignment::query()->where('therapist_id', $therapistId)->where('year', $selectedDate->year)->where('month', $selectedDate->month)->where('week_number', $this->getWeekNumber($date))->exists();
+    }
+
+    /**
+     * Check therapist availability for a specific calendar date.
+     *
+     * Global status must be available.
+     * Daily unavailable overrides the default.
+     * No daily record means available.
+     */
+    private function isTherapistAvailableOnDate(int $therapistId, string $date): bool
+    {
+        $therapist = Therapists::query()->whereKey($therapistId)->where('status', 'available')->first();
+
+        if (!$therapist) {
+            return false;
+        }
+
+        return $therapist->isAvailableOnDate($date);
     }
 
     /*
@@ -100,23 +104,14 @@ class UserAppointmentController extends Controller
 
     public function index()
     {
-        $services = Services::query()
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get();
+        $services = Services::query()->where('status', 'active')->orderBy('name')->get();
 
         // Therapists are loaded after the customer selects a date.
         $therapists = collect();
 
-        $addOns = AddOns::query()
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get();
+        $addOns = AddOns::query()->where('status', 'active')->orderBy('name')->get();
 
-        return view(
-            'user.appointment',
-            compact('services', 'therapists', 'addOns')
-        );
+        return view('user.appointment', compact('services', 'therapists', 'addOns'));
     }
 
     public function availableTherapists(Request $request)
@@ -128,41 +123,41 @@ class UserAppointmentController extends Controller
         $date = $validated['date'];
 
         if ($this->isBookingClosedForDate($date)) {
-            return response()->json([
-                'message' => 'Appointment bookings for today are temporarily closed. Please select a future date.',
-                'booking_closed' => true,
-            ], 422);
+            return response()->json(
+                [
+                    'message' => 'Appointment bookings for today are temporarily closed. Please select a future date.',
+                    'booking_closed' => true,
+                ],
+                422,
+            );
         }
 
-        $selectedDate = Carbon::createFromFormat(
-            'Y-m-d',
-            $date,
-            $this->timezone
-        )->startOfDay();
+        $selectedDate = Carbon::createFromFormat('Y-m-d', $date, $this->timezone)->startOfDay();
 
         if ($selectedDate->lt($this->manilaNow()->startOfDay())) {
-            return response()->json([
-                'message' => 'Appointment date cannot be in the past.',
-            ], 422);
+            return response()->json(
+                [
+                    'message' => 'Appointment date cannot be in the past.',
+                ],
+                422,
+            );
         }
 
         $weekNumber = $this->getWeekNumber($date);
 
-        $therapistIds = TherapistWeeklyAssignment::query()
-            ->where('year', $selectedDate->year)
-            ->where('month', $selectedDate->month)
-            ->where('week_number', $weekNumber)
-            ->pluck('therapist_id');
+        $therapistIds = TherapistWeeklyAssignment::query()->where('year', $selectedDate->year)->where('month', $selectedDate->month)->where('week_number', $weekNumber)->pluck('therapist_id');
 
         $therapists = Therapists::query()
             ->where('status', 'available')
             ->whereIn('id', $therapistIds)
+
+            // Exclude therapists unavailable on the selected date.
+            ->whereDoesntHave('dailyAvailabilities', function ($query) use ($date) {
+                $query->whereDate('availability_date', $date)->where('status', 'unavailable');
+            })
+
             ->orderBy('name')
-            ->get([
-                'id',
-                'name',
-                'image',
-            ]);
+            ->get(['id', 'name', 'image']);
 
         return response()->json($therapists);
     }
@@ -609,6 +604,14 @@ class UserAppointmentController extends Controller
 
         $therapist = Therapists::query()->where('id', $validated['therapist_id'])->where('status', 'available')->first();
 
+        if (!$therapist || !$therapist->isAvailableOnDate($validated['date'])) {
+            return response()->json(
+                [
+                    'message' => 'This therapist is unavailable on the selected date. Please choose another therapist.',
+                ],
+                422,
+            );
+        }
         if (!$therapist) {
             return response()->json(
                 [
@@ -618,13 +621,13 @@ class UserAppointmentController extends Controller
             );
         }
 
-        if (!$this->isTherapistAssignedToDate(
-            (int) $therapist->id,
-            $validated['date']
-        )) {
-            return response()->json([
-                'message' => 'This therapist is not assigned to the selected week. Please choose another therapist.',
-            ], 422);
+        if (!$this->isTherapistAssignedToDate((int) $therapist->id, $validated['date'])) {
+            return response()->json(
+                [
+                    'message' => 'This therapist is not assigned to the selected week. Please choose another therapist.',
+                ],
+                422,
+            );
         }
 
         /*
@@ -988,10 +991,7 @@ class UserAppointmentController extends Controller
             'payment_type' => ['nullable', 'required_if:payment_method,gcash', 'in:full,downpayment'],
 
             'terms_accepted' => ['required', 'accepted'],
-
         ]);
-
-
 
         if ($this->isBookingClosedForDate($validated['appointment_date'])) {
             throw ValidationException::withMessages([
@@ -1035,9 +1035,9 @@ class UserAppointmentController extends Controller
 
         $therapist = Therapists::query()->where('id', $validated['therapist_id'])->where('status', 'available')->first();
 
-        if (!$therapist) {
+        if (!$therapist || !$therapist->isAvailableOnDate($validated['appointment_date'])) {
             throw ValidationException::withMessages([
-                'therapist_id' => 'Selected therapist is not available.',
+                'therapist_id' => 'Selected therapist is unavailable on this date. Please choose another therapist.',
             ]);
         }
 
@@ -1203,11 +1203,18 @@ class UserAppointmentController extends Controller
                 ]);
             }
 
+            // Check date-specific availability while holding the therapist lock.
+            $dailyAvailability = TherapistDailyAvailability::query()->where('therapist_id', $lockedTherapist->id)->whereDate('availability_date', $validated['appointment_date'])->lockForUpdate()->first();
+
+            // No record means available by default.
+            if ($dailyAvailability && $dailyAvailability->status === 'unavailable') {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'This therapist is unavailable on your selected date. Please choose another therapist.',
+                ]);
+            }
+
             // Verify that the therapist is still assigned to the selected week.
-            if (!$this->isTherapistAssignedToDate(
-                (int) $lockedTherapist->id,
-                $validated['appointment_date']
-            )) {
+            if (!$this->isTherapistAssignedToDate((int) $lockedTherapist->id, $validated['appointment_date'])) {
                 throw ValidationException::withMessages([
                     'therapist_id' => 'The selected therapist is no longer assigned to this week. Please choose another therapist.',
                 ]);
@@ -1247,13 +1254,9 @@ class UserAppointmentController extends Controller
         |--------------------------------------------------------------------------
         */
 
-
         if ($validated['payment_method'] === 'branch') {
-
             try {
-                Auth::user()->notify(
-                    new AppointmentPendingNotification($appointment)
-                );
+                Auth::user()->notify(new AppointmentPendingNotification($appointment));
             } catch (Throwable $e) {
                 Log::error('Failed to send pending appointment email.', [
                     'appointment_id' => $appointment->id,
@@ -1262,14 +1265,8 @@ class UserAppointmentController extends Controller
                 ]);
             }
 
-            return redirect()
-                ->route('user.my-appointments')
-                ->with(
-                    'success',
-                    'Appointment submitted successfully. Please visit our center to confirm your appointment.'
-                );
+            return redirect()->route('user.my-appointments')->with('success', 'Appointment submitted successfully. Please visit our center to confirm your appointment.');
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1515,6 +1512,14 @@ class UserAppointmentController extends Controller
                 if (!$therapist) {
                     throw ValidationException::withMessages([
                         'therapist_id' => 'The therapist is no longer available.',
+                    ]);
+                }
+
+                $dailyAvailability = TherapistDailyAvailability::query()->where('therapist_id', $therapist->id)->whereDate('availability_date', $appointmentDate)->lockForUpdate()->first();
+
+                if ($dailyAvailability && $dailyAvailability->status === 'unavailable') {
+                    throw ValidationException::withMessages([
+                        'therapist_id' => 'The therapist is unavailable on this appointment date.',
                     ]);
                 }
 

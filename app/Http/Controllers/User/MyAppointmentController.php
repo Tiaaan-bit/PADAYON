@@ -18,6 +18,7 @@ use App\Models\Therapists;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use App\Notifications\TherapistChangeConfirmedNotification;
+use App\Models\TherapistDailyAvailability;
 
 class MyAppointmentController extends Controller
 {
@@ -87,6 +88,9 @@ class MyAppointmentController extends Controller
         $therapists = Therapists::query()
             ->where('status', 'available')
             ->whereIn('id', $therapistIds)
+            ->whereDoesntHave('dailyAvailabilities', function ($query) use ($date) {
+                $query->whereDate('availability_date', $date)->where('status', 'unavailable');
+            })
             ->orderBy('name')
             ->get(['id', 'name', 'image']);
 
@@ -260,12 +264,18 @@ class MyAppointmentController extends Controller
 
         $previousDate = $selectedDate->copy()->subDay()->format('Y-m-d');
 
-        $therapist = Therapists::query()->where('id', $validated['therapist_id'])->where('status', 'available')->first();
+        $therapist = Therapists::query()
+            ->where('id', $validated['therapist_id'])
+            ->where('status', 'available')
+            ->whereDoesntHave('dailyAvailabilities', function ($query) use ($date) {
+                $query->whereDate('availability_date', $date)->where('status', 'unavailable');
+            })
+            ->first();
 
         if (!$therapist) {
             return response()->json(
                 [
-                    'message' => 'The selected therapist is no longer available.',
+                    'message' => 'The selected therapist is unavailable on this date. Please choose another therapist.',
                 ],
                 422,
             );
@@ -472,6 +482,9 @@ class MyAppointmentController extends Controller
             ->where('status', 'available')
             ->whereIn('id', $assignedTherapistIds)
             ->where('id', '!=', $appointment->therapist_id)
+            ->whereDoesntHave('dailyAvailabilities', function ($query) use ($appointmentDate) {
+                $query->whereDate('availability_date', $appointmentDate->toDateString())->where('status', 'unavailable');
+            })
             ->orderBy('name')
             ->get(['id', 'name', 'image']);
 
@@ -560,6 +573,20 @@ class MyAppointmentController extends Controller
             if (!$therapist || $therapist->status !== 'available') {
                 throw ValidationException::withMessages([
                     'therapist_id' => 'The selected therapist is no longer available. Please choose another therapist.',
+                ]);
+            }
+
+            /*
+|--------------------------------------------------------------------------
+| Verify Daily Therapist Availability
+|--------------------------------------------------------------------------
+*/
+
+            $dailyAvailability = TherapistDailyAvailability::query()->where('therapist_id', $therapist->id)->whereDate('availability_date', $appointmentDate->toDateString())->lockForUpdate()->first();
+
+            if ($dailyAvailability && $dailyAvailability->status === 'unavailable') {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'The selected therapist is unavailable on the appointment date. Please choose another therapist.',
                 ]);
             }
 
