@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Enums\Admin\User\UserRole;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use App\Models\Therapists;
 
 class LoginController extends Controller
 {
@@ -55,6 +56,13 @@ class LoginController extends Controller
 
         $email = $credentials['email'];
         $password = $credentials['password'];
+        $remember = $request->boolean('remember');
+
+        /*
+    |--------------------------------------------------------------------------
+    | STEP 1: CHECK ARCHIVED CUSTOMER
+    |--------------------------------------------------------------------------
+    */
 
         $archivedUser = User::onlyTrashed()->where('email', $email)->where('role', UserRole::USER->value)->first();
 
@@ -68,87 +76,34 @@ class LoginController extends Controller
 
         /*
     |--------------------------------------------------------------------------
-    | STEP 1: USER / ADMIN / STAFF LOGIN
+    | STEP 2: IDENTIFY ACCOUNT TYPE
     |--------------------------------------------------------------------------
     */
 
-        if (
-            Auth::guard('web')->attempt(
-                [
-                    'email' => $email,
-                    'password' => $password,
-                ],
-                $request->boolean('remember'),
-            )
-        ) {
-            // Clear any previous therapist authentication.
-            Auth::guard('therapist')->logout();
-
-            $request->session()->regenerate();
-
-            $user = Auth::guard('web')->user();
-
-            if ($user->isAdmin()) {
-                if (method_exists($user, 'markOnline')) {
-                    $user->markOnline();
-                }
-
-                return redirect()->route('admin.dashboard');
-            }
-
-            if ($user->isStaff()) {
-                if (method_exists($user, 'markOnline')) {
-                    $user->markOnline();
-                }
-
-                return redirect()->route('staff.dashboard');
-            }
-
-            // Check email verification first
-            if (!$user->hasVerifiedEmail()) {
-                // Generate and send a new verification code if missing or expired
-                if (!$user->email_verification_code || !$user->email_verification_code_expires_at || now()->greaterThan($user->email_verification_code_expires_at)) {
-                    $user->sendEmailVerificationNotification();
-                }
-
-                return redirect()->route('verification.notice')->with('info', 'A verification code has been sent to your registered email and phone number.');
-            }
-
-            // Check account status
-            if (!$user->isActive()) {
-                Auth::guard('web')->logout();
-
-                return back()
-                    ->withErrors([
-                        'email' => 'Your account is currently inactive. Please contact the administrator.',
-                    ])
-                    ->onlyInput('email');
-            }
-            // Mark customer online
-            if (method_exists($user, 'markOnline')) {
-                $user->markOnline();
-            }
-
-            return redirect()->route('user.dashboard');
-        }
+        $isTherapist = Therapists::where('email', $email)->exists();
 
         /*
     |--------------------------------------------------------------------------
-    | STEP 2: THERAPIST LOGIN
+    | STEP 3: THERAPIST LOGIN
     |--------------------------------------------------------------------------
     */
 
-        if (
-            Auth::guard('therapist')->attempt(
-                [
-                    'email' => $email,
-                    'password' => $password,
-                ],
-                true, // Automatically enable Remember Me
-            )
-        ) {
-            // Clear any previous web authentication.
-            Auth::guard('web')->logout();
+        if ($isTherapist) {
+            if (
+                !Auth::guard('therapist')->attempt(
+                    [
+                        'email' => $email,
+                        'password' => $password,
+                    ],
+                    true,
+                )
+            ) {
+                return back()
+                    ->withErrors([
+                        'email' => 'Invalid email or password.',
+                    ])
+                    ->onlyInput('email');
+            }
 
             $request->session()->regenerate();
 
@@ -163,15 +118,75 @@ class LoginController extends Controller
 
         /*
     |--------------------------------------------------------------------------
-    | STEP 3: INVALID LOGIN
+    | STEP 4: USER / ADMIN / STAFF LOGIN
     |--------------------------------------------------------------------------
     */
 
-        return back()
-            ->withErrors([
-                'email' => 'Invalid email or password.',
-            ])
-            ->onlyInput('email');
+        if (
+            !Auth::guard('web')->attempt(
+                [
+                    'email' => $email,
+                    'password' => $password,
+                ],
+                $remember,
+            )
+        ) {
+            return back()
+                ->withErrors([
+                    'email' => 'Invalid email or password.',
+                ])
+                ->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+
+        $user = Auth::guard('web')->user();
+
+        if ($user->isAdmin()) {
+            $user->markOnline();
+
+            return redirect()->route('admin.dashboard');
+        }
+
+        if ($user->isStaff()) {
+            $user->markOnline();
+
+            return redirect()->route('staff.dashboard');
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | STEP 5: CUSTOMER EMAIL VERIFICATION
+    |--------------------------------------------------------------------------
+    */
+
+        if (!$user->hasVerifiedEmail()) {
+            if (!$user->email_verification_code || !$user->email_verification_code_expires_at || now()->greaterThan($user->email_verification_code_expires_at)) {
+                $user->sendEmailVerificationNotification();
+            }
+
+            return redirect()->route('verification.notice')->with('info', 'A verification code has been sent to your registered email and phone number.');
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | STEP 6: CUSTOMER ACCOUNT STATUS
+    |--------------------------------------------------------------------------
+    */
+
+        if (!$user->isActive()) {
+            Auth::guard('web')->logout();
+
+            return back()
+                ->withErrors([
+                    'email' => 'Your account is currently inactive. Please contact the administrator.',
+                ])
+                ->onlyInput('email');
+        }
+
+        $user->markOnline();
+
+        return redirect()->route('user.dashboard');
     }
 
     /**

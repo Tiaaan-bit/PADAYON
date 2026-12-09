@@ -171,10 +171,10 @@
 
 
         {{-- ===================================================== --}}
-        {{-- People Management --}}
+        {{-- User Management --}}
         {{-- ===================================================== --}}
 
-        <a href="{{ route('admin.users') }}" wire:navigate data-sidebar-tooltip="People Management"
+        <a href="{{ route('admin.users') }}" wire:navigate data-sidebar-tooltip="User Management"
             class="flex items-center
                    rounded-xl
                    text-sm
@@ -197,7 +197,7 @@
             </svg>
 
             <span x-show="sidebarOpen" x-cloak class="truncate">
-                People Management
+                User Management
             </span>
 
         </a>
@@ -226,6 +226,40 @@
 
             <span x-show="sidebarOpen" x-cloak class="truncate">
                 Service Management
+            </span>
+
+        </a>
+
+
+        {{-- ===================================================== --}}
+        {{-- Logs --}}
+        {{-- ===================================================== --}}
+
+        <a href="{{ route('admin.audit-logs') }}" wire:navigate data-sidebar-tooltip="Authentication Logs"
+            class="flex items-center
+                   rounded-xl
+                   text-sm
+                   font-medium
+                   transition-all
+                   {{ request()->routeIs('admin.reports*') ? 'bg-[#6F4E37] text-white' : 'text-white hover:bg-white/10' }}"
+            :class="sidebarOpen
+                ?
+                'gap-3 px-3 py-2.5' :
+                'justify-center px-2 py-3'">
+
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+
+                <rect x="5" y="4" width="14" height="17" rx="2" />
+                <path d="M9 4.5V3h6v1.5" />
+                <path d="M9 10h6" />
+                <path d="M9 14h3" />
+                <path d="m14 16 1.5 1.5L19 14" />
+
+            </svg>
+
+            <span x-show="sidebarOpen" x-cloak class="truncate">
+                Authentication Logs
             </span>
 
         </a>
@@ -586,6 +620,34 @@
             </div>
 
 
+            {{-- Authentication Logs --}}
+            <a href="{{ route('admin.audit-logs') }}" onclick="toggleAdminMoreDrawer()"
+                class="inline-flex items-center gap-3
+                      px-4 py-3
+                      rounded-xl
+                      text-sm
+                      font-medium
+                      text-white
+                      hover:bg-white/10
+                      transition-all
+                      w-full">
+
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                    viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+
+                    <rect x="5" y="4" width="14" height="17" rx="2" />
+                    <path d="M9 4.5V3h6v1.5" />
+                    <path d="M9 10h6" />
+                    <path d="M9 14h3" />
+                    <path d="m14 16 1.5 1.5L19 14" />
+
+                </svg>
+
+
+                Authentication Logs
+
+            </a>
+
             {{-- Announcements --}}
             <a href="{{ route('admin.posts') }}" onclick="toggleAdminMoreDrawer()"
                 class="inline-flex items-center gap-3
@@ -630,7 +692,7 @@
                     <path d="M16 14a5 5 0 015 5" />
                 </svg>
 
-                People Management
+                User Management
 
             </a>
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AboutPageSettingController;
 use App\Http\Controllers\Admin\AdminAddOnsController;
 use App\Http\Controllers\Admin\AdminAppointmentsController;
+use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminCalendarController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminProfileController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Admin\AdminQuickBookController;
 use App\Http\Controllers\Admin\AdminReportsController;
 use App\Http\Controllers\Admin\AdminServicesController;
 use App\Http\Controllers\Admin\AdminTherapistController;
+use App\Http\Controllers\Admin\AdminTherapistWeeklyAssignmentController;
 use App\Http\Controllers\Admin\AdminTransactionsController;
 use App\Http\Controllers\Admin\AdminUsersController;
 use App\Http\Controllers\Admin\HomeSliderImageController;
@@ -43,7 +45,6 @@ use App\Http\Controllers\User\UserController;
 use App\Http\Controllers\User\UserSearchController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schedule;
-use App\Http\Controllers\Admin\AdminTherapistWeeklyAssignmentController;
 
 
 Schedule::command('appointments:send-reminders')->everyMinute()->timezone('Asia/Manila')->withoutOverlapping();
@@ -231,6 +232,8 @@ Route::middleware('auth.admin')->prefix('admin')->name('admin.')->group(function
 
     Route::post('/website-settings/close-bookings-today', [WebsiteSettingController::class, 'closeBookingsToday'])->name('website-settings.close-bookings-today');
     Route::post('/website-settings/reopen-bookings-today', [WebsiteSettingController::class, 'reopenBookingsToday'])->name('website-settings.reopen-bookings-today');
+
+    Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit-logs');
 });
 
 Route::middleware('auth.therapist')->prefix('therapist')->name('therapist.')->group(function () {
