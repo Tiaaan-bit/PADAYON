@@ -1177,12 +1177,12 @@
                                             viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M9 12l2 2 4-4m5.618-4.016A11.955
-                                                                                                                                        11.955 0 0112 2.944a11.955
-                                                                                                                                        11.955 0 01-8.618 3.04A12.02
-                                                                                                                                        12.02 0 003 9c0 5.591 3.824
-                                                                                                                                        10.29 9 11.622 5.176-1.332
-                                                                                                                                        9-6.03 9-11.622 0-1.042-.133
-                                                                                                                                        -2.052-.382-3.016z" />
+                                                                                                                                                        11.955 0 0112 2.944a11.955
+                                                                                                                                                        11.955 0 01-8.618 3.04A12.02
+                                                                                                                                                        12.02 0 003 9c0 5.591 3.824
+                                                                                                                                                        10.29 9 11.622 5.176-1.332
+                                                                                                                                                        9-6.03 9-11.622 0-1.042-.133
+                                                                                                                                                        -2.052-.382-3.016z" />
                                         </svg>
 
                                         <div>
@@ -1215,52 +1215,30 @@
                                             <p class="mt-1">
                                                 Payments are subject to the center's refund policy.
                                                 Payments are generally non-refundable once the service
-                                                has been provided or the appointment has been used,
-                                                except where a refund is required by applicable law or
-                                                the center is unable to provide the booked service.
+                                                has been provided or the appointment has been used.
                                             </p>
                                         </div>
 
                                         <div>
-                                            <p class="font-semibold text-gray-800">2. Appointment Confirmation</p>
+                                            <p class="font-semibold text-gray-800">2. Cancellation and No-Show Policy</p>
                                             <p class="mt-1">
-                                                Submitting an appointment request does not automatically
-                                                guarantee confirmation. Please wait for confirmation
-                                                from Padayon Massage Center.
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <p class="font-semibold text-gray-800">3. Cancellation and No-Show Policy</p>
-                                            <p class="mt-1">
-                                                Please inform the center as early as possible if you
-                                                cannot attend your scheduled appointment. Failure to
-                                                attend without prior notice may affect your booking
+                                                Failure to attend may affect your booking
                                                 and payment according to the center's policy.
                                             </p>
                                         </div>
 
-                                        <div>
-                                            <p class="font-semibold text-gray-800">4. Rescheduling Policy</p>
-                                            <p class="mt-1">
-                                                Rescheduling requests are subject to therapist and
-                                                appointment availability. Please contact the center
-                                                to request a schedule change.
-                                            </p>
-                                        </div>
 
                                         <div>
-                                            <p class="font-semibold text-gray-800">5. Therapist Availability</p>
+                                            <p class="font-semibold text-gray-800">3. Therapist Availability</p>
                                             <p class="mt-1">
                                                 If your selected therapist becomes unavailable, the
                                                 center will contact you to discuss an alternative
-                                                therapist or a rescheduled appointment. Your therapist
-                                                will not be changed without your agreement.
+                                                therapist.
                                             </p>
                                         </div>
 
                                         <div>
-                                            <p class="font-semibold text-gray-800">6. Customer Information and Safety</p>
+                                            <p class="font-semibold text-gray-800">4. Customer Information and Safety</p>
                                             <p class="mt-1">
                                                 Please provide accurate contact information and disclose
                                                 relevant health concerns or previous operations before
@@ -1269,7 +1247,7 @@
                                         </div>
 
                                         <div>
-                                            <p class="font-semibold text-gray-800">7. Late Arrival</p>
+                                            <p class="font-semibold text-gray-800">5. Late Arrival</p>
                                             <p class="mt-1">
                                                 Arriving late may affect the duration of your massage
                                                 session to avoid delaying other scheduled appointments.
