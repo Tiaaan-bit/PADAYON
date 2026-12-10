@@ -6,6 +6,27 @@
     <div class="flex min-h-[calc(100vh-4rem)] items-center justify-center px-3 py-4 sm:px-6 sm:py-6">
         <section class="w-full max-w-4xl overflow-hidden rounded-2xl border border-[#e8e0d5] bg-white shadow-sm">
 
+            {{-- CONVERSATION CONTROLS --}}
+            <div
+                class="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee5d9] bg-[#F8F6F2] px-4 py-3 sm:px-5">
+                <div>
+                    <h2 class="text-sm font-semibold text-[#6F4E37]">Aira Conversation</h2>
+                    <p class="text-xs text-gray-500">Your conversations are saved automatically.</p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="aira-new-conversation" type="button"
+                        class="rounded-lg bg-[#849753] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#718442] disabled:cursor-not-allowed disabled:opacity-50">
+                        + New Conversation
+                    </button>
+
+                    <button id="aira-clear-conversation" type="button"
+                        class="rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">
+                        Clear Chat
+                    </button>
+                </div>
+            </div>
+
             {{-- AIRA CHARACTER --}}
             <div class="bg-white px-4 py-2 text-center">
                 <div class="mx-auto flex h-32 w-32 items-center justify-center sm:h-40 sm:w-40">
@@ -78,9 +99,10 @@
                 const form = document.getElementById('aira-form');
                 const input = document.getElementById('aira-input');
                 const sendButton = document.getElementById('aira-send');
+                const newConversationButton = document.getElementById('aira-new-conversation');
+                const clearConversationButton = document.getElementById('aira-clear-conversation');
                 const micButton = document.getElementById('aira-mic');
                 const voiceToggle = document.getElementById('aira-voice-toggle');
-                const voiceToggleLabel = document.getElementById('aira-voice-toggle-label');
                 const voiceInstructions = document.getElementById('aira-voice-instructions');
                 const character = document.getElementById('aira-character');
                 const characterStatus = document.getElementById('aira-character-status');
@@ -88,7 +110,8 @@
                 if (
                     !form || !input || !sendButton || !micButton ||
                     !voiceToggle || !voiceInstructions || !character ||
-                    !characterStatus
+                    !characterStatus || !newConversationButton ||
+                    !clearConversationButton
                 ) {
                     console.error('Aira initialization failed: required HTML elements are missing.');
                     return;
@@ -100,12 +123,14 @@
                 const Recognition =
                     window.SpeechRecognition || window.webkitSpeechRecognition;
 
-                const conversation = [];
+
                 let busy = false;
-                let recognition = null;
                 let recording = false;
+                let recognition = null;
                 let pendingTranscript = '';
                 let voiceRepliesEnabled = false;
+
+                const savedMessages = @json($messages ?? []);
 
                 const animations = {
                     idle: character.dataset.idle,
@@ -152,15 +177,26 @@
                     messages.scrollTop = messages.scrollHeight;
                 }
 
-                // GREETING: display exactly once per chat initialization.
-                const greeting = @json('Good day, ' . auth()->user()->name . '! How can I help you today?');
+                // DISPLAY INITIAL GREETING
+                function showGreeting() {
+                    const greeting = @json('Good day, ' . auth()->user()->name . '! How can I help you today?');
 
-                addMessage('assistant', greeting);
+                    addMessage('assistant', greeting);
+                }
 
-                conversation.push({
-                    role: 'assistant',
-                    content: greeting
-                });
+                // LOAD SAVED CONVERSATION
+                if (Array.isArray(savedMessages) && savedMessages.length > 0) {
+                    savedMessages.forEach(message => {
+                        if (
+                            ['user', 'assistant'].includes(message.role) &&
+                            typeof message.content === 'string'
+                        ) {
+                            addMessage(message.role, message.content);
+                        }
+                    });
+                } else {
+                    showGreeting();
+                }
 
                 function stopListening() {
                     const currentRecognition = recognition;
@@ -188,11 +224,6 @@
                 }
 
                 function updateVoiceToggle() {
-                    if (voiceToggleLabel) {
-                        voiceToggleLabel.textContent = voiceRepliesEnabled ?
-                            'Voice replies: On' :
-                            'Voice replies: Off';
-                    }
 
                     voiceToggle.setAttribute(
                         'aria-pressed',
@@ -217,6 +248,103 @@
                     );
                 }
 
+                async function performConversationAction(action) {
+                    if (busy || recording) {
+                        return;
+                    }
+
+                    if (action === 'clear') {
+                        const confirmed = window.confirm(
+                            'Are you sure you want to clear this conversation? This action cannot be undone.'
+                        );
+
+                        if (!confirmed) {
+                            return;
+                        }
+                    }
+
+                    const button = action === 'new' ?
+                        newConversationButton :
+                        clearConversationButton;
+
+                    busy = true;
+
+                    newConversationButton.disabled = true;
+                    clearConversationButton.disabled = true;
+                    sendButton.disabled = true;
+                    input.disabled = true;
+                    micButton.disabled = true;
+
+                    stopListening();
+                    stopAudio();
+
+                    setState('typing');
+
+                    voiceInstructions.textContent = action === 'new' ?
+                        'Starting a new conversation...' :
+                        'Clearing your conversation...';
+
+                    try {
+                        const url = action === 'new' ?
+                            @json(route('user.ai.new-conversation')) :
+                            @json(route('user.ai.clear-conversation'));
+
+                        const response = await fetch(url, {
+                            method: action === 'new' ? 'POST' : 'DELETE',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': @json(csrf_token())
+                            }
+                        });
+
+                        let data;
+
+                        try {
+                            data = await response.json();
+                        } catch (error) {
+                            throw new Error('The server returned an invalid response.');
+                        }
+
+                        if (!response.ok) {
+                            throw new Error(
+                                data.message || 'Unable to update your conversation.'
+                            );
+                        }
+
+                        // Remove all currently displayed messages.
+                        messages.replaceChildren();
+
+                        // Display the greeting in the empty conversation.
+                        showGreeting();
+
+                        input.value = '';
+                        input.style.height = 'auto';
+
+                        voiceInstructions.textContent = action === 'new' ?
+                            'Your new conversation is ready.' :
+                            'Your conversation has been cleared.';
+
+                        setState('idle');
+                    } catch (error) {
+                        voiceInstructions.textContent =
+                            error.message || 'Unable to update your conversation. Please try again.';
+
+                        setState('idle');
+                    } finally {
+                        busy = false;
+
+                        newConversationButton.disabled = false;
+                        clearConversationButton.disabled = false;
+                        sendButton.disabled = false;
+                        input.disabled = false;
+                        micButton.disabled = !Recognition;
+
+                        input.focus();
+                    }
+                }
+
                 function speak(text) {
                     if (!voiceRepliesEnabled || !('speechSynthesis' in window)) {
                         setState('idle');
@@ -224,6 +352,8 @@
                     }
 
                     stopAudio();
+
+
 
                     const utterance = new SpeechSynthesisUtterance(text);
                     utterance.lang = 'en-PH';
@@ -259,6 +389,7 @@
                     window.speechSynthesis.speak(utterance);
                 }
 
+
                 async function sendMessage(raw) {
                     const text = raw.trim();
 
@@ -270,16 +401,13 @@
                     sendButton.disabled = true;
                     input.disabled = true;
                     micButton.disabled = true;
+                    newConversationButton.disabled = true;
+                    clearConversationButton.disabled = true;
 
                     stopListening();
                     stopAudio();
 
                     addMessage('user', text);
-
-                    conversation.push({
-                        role: 'user',
-                        content: text
-                    });
 
                     input.value = '';
                     input.style.height = 'auto';
@@ -288,32 +416,27 @@
                     voiceInstructions.textContent = 'Aira is preparing a response...';
 
                     try {
-                        const response = await fetch(
-                            @json(route('user.ai.chat')), {
-                                method: 'POST',
-                                credentials: 'same-origin',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': @json(csrf_token())
-                                },
-                                body: JSON.stringify({
-                                    messages: conversation
-                                        .filter(message =>
-                                            message.role === 'user' ||
-                                            message.role === 'assistant'
-                                        )
-                                        .slice(-10)
-                                })
-                            }
-                        );
+                        const response = await fetch(@json(route('user.ai.chat')), {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': @json(csrf_token())
+                            },
+                            body: JSON.stringify({
+                                message: text
+                            })
+                        });
 
                         let data;
 
                         try {
                             data = await response.json();
                         } catch (error) {
-                            throw new Error('The server returned an invalid response. Please try again.');
+                            throw new Error(
+                                'The server returned an invalid response. Please try again.'
+                            );
                         }
 
                         if (!response.ok) {
@@ -324,35 +447,27 @@
                         }
 
                         if (typeof data.reply !== 'string' || !data.reply.trim()) {
-                            throw new Error('Aira returned an empty response. Please try again.');
+                            throw new Error(
+                                'Aira returned an empty response. Please try again.'
+                            );
                         }
-
-                        conversation.push({
-                            role: 'assistant',
-                            content: data.reply
-                        });
 
                         addMessage('assistant', data.reply);
 
                         if (voiceRepliesEnabled) {
                             speak(data.reply);
+
                             voiceInstructions.textContent =
                                 'Aira has replied. You can continue typing or use the microphone.';
                         } else {
                             setState('idle');
+
                             voiceInstructions.textContent =
                                 'You can type another message or press the microphone to speak.';
                         }
-                    } catch (error) {
-                        const lastMessage = conversation[conversation.length - 1];
 
-                        if (
-                            lastMessage &&
-                            lastMessage.role === 'user' &&
-                            lastMessage.content === text
-                        ) {
-                            conversation.pop();
-                        }
+                    } catch (error) {
+                        console.error('Aira chat error:', error);
 
                         addMessage(
                             'assistant',
@@ -363,11 +478,14 @@
 
                         voiceInstructions.textContent =
                             'There was a problem sending your message. Please try again.';
+
                     } finally {
                         busy = false;
                         sendButton.disabled = false;
                         input.disabled = false;
                         micButton.disabled = !Recognition;
+                        newConversationButton.disabled = false;
+                        clearConversationButton.disabled = false;
 
                         if (!recording) {
                             setState('idle');
@@ -376,6 +494,7 @@
                         input.focus();
                     }
                 }
+
 
                 function startListening() {
                     if (!Recognition) {
@@ -493,6 +612,16 @@
                     } else if (!busy && !recording) {
                         setState('idle');
                     }
+                });
+
+                // START A NEW CONVERSATION
+                newConversationButton.addEventListener('click', () => {
+                    performConversationAction('new');
+                });
+
+                // CLEAR CURRENT CONVERSATION
+                clearConversationButton.addEventListener('click', () => {
+                    performConversationAction('clear');
                 });
 
                 // Microphone input is optional.

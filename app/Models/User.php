@@ -15,6 +15,7 @@ use App\Enums\Admin\User\UserStatus;
 use App\Models\WalkInCustomer;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable, SoftDeletes;
@@ -141,5 +142,9 @@ class User extends Authenticatable implements MustVerifyEmail
     public function archivedBy()
     {
         return $this->belongsTo(User::class, 'archived_by');
+    }
+    public function customerAiConversations(): HasMany
+    {
+        return $this->hasMany(CustomerAiConversation::class);
     }
 }

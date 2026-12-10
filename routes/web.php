@@ -134,6 +134,8 @@ Route::middleware('auth.user')->prefix('user')->name('user.')->group(function ()
 
     Route::get('/ai-assistant', [CustomerAiController::class, 'index'])->name('ai.index');
     Route::post('/ai-assistant/chat', [CustomerAiController::class, 'chat'])->middleware('throttle:20,1')->name('ai.chat');
+    Route::post('/ai/new-conversation', [CustomerAiController::class, 'newConversation',])->name('ai.new-conversation');
+    Route::delete('/ai/clear-conversation', [CustomerAiController::class, 'clearConversation',])->name('ai.clear-conversation');
 });
 
 Route::post('/webhooks/paymongo', [PayMongoWebhookController::class, 'handle'])->name('webhooks.paymongo');

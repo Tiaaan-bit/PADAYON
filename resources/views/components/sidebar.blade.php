@@ -241,7 +241,7 @@
                    text-sm
                    font-medium
                    transition-all
-                   {{ request()->routeIs('admin.reports*') ? 'bg-[#6F4E37] text-white' : 'text-white hover:bg-white/10' }}"
+                   {{ request()->routeIs('admin.audit-logs*') ? 'bg-[#6F4E37] text-white' : 'text-white hover:bg-white/10' }}"
             :class="sidebarOpen
                 ?
                 'gap-3 px-3 py-2.5' :
