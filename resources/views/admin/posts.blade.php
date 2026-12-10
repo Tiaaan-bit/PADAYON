@@ -304,7 +304,7 @@
                 <div class="space-y-5">
 
                     @forelse($posts as $post)
-                        <div class="bg-white rounded-xl shadow p-6">
+                        <div class="bg-white rounded-xl shadow p-6 border-4 border-[#849753]">
 
 
                             {{-- ========================================= --}}
@@ -489,12 +489,12 @@
 
                     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                         @forelse($imagePosts as $imagePost)
-                            <article class="overflow-hidden rounded-xl bg-white shadow">
+                            <article class="overflow-hidden rounded-xl bg-white shadow border-4 border-[#849753]">
                                 <img src="{{ asset('storage/' . $imagePost->image_path) }}"
                                     alt="Padayon Massage Center image post" class="h-64 w-full bg-gray-50 object-contain"
                                     loading="lazy">
 
-                                <div class="p-4">
+                                <div class="p-4 ">
                                     <p class="mb-4 text-xs text-gray-500">
                                         Published
                                         {{ $imagePost->published_at?->format('M d, Y h:i A') }}

@@ -13,11 +13,6 @@
                 Manage Customers
             </a>
 
-            <a href="{{ route('admin.users.archived') }}"
-                class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                Archived Customers
-            </a>
-
             <a href="{{ route('admin.therapists') }}"
                 class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
                 Manage Therapists
@@ -38,9 +33,8 @@
         </div>
 
         {{-- AUTOMATIC MONTH/YEAR FILTER --}}
-        {{-- AUTOMATIC MONTH/YEAR FILTER --}}
         <form id="scheduleFilterForm" method="GET" action="{{ route('admin.therapist-weekly-assignments.index') }}"
-            class="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            class="mb-6 rounded-2xl border-4 border-[#849753] bg-white p-5 shadow-sm">
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
@@ -88,7 +82,6 @@
         </form>
 
         {{-- ASSIGNMENT FORM --}}
-        {{-- ASSIGNMENT FORM --}}
         <form id="assignmentForm" method="POST" action="{{ route('admin.therapist-weekly-assignments.update') }}">
             @csrf
             @method('PUT')
@@ -104,10 +97,6 @@
                         {{ \Carbon\Carbon::create()->month($month)->format('F') }}
                         {{ $year }}
                     </h2>
-
-                    <p class="text-sm text-gray-500">
-                        Select the therapists who will be available during each week.
-                    </p>
                 </div>
 
             </div>
@@ -116,7 +105,7 @@
             <div class="space-y-6">
 
                 @foreach ($weeks as $weekNumber => $week)
-                    <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                    <section class="overflow-hidden rounded-2xl border-4 border-[#849753] bg-white shadow-sm">
 
                         {{-- WEEK HEADER --}}
                         <div class="border-b border-gray-100 bg-[#F4EDDB] p-5">
@@ -149,7 +138,7 @@
 
                             @forelse ($therapists as $therapist)
                                 <label
-                                    class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-3 transition hover:border-[#849753] hover:bg-[#849753]/5">
+                                    class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-[#849753] p-3 transition hover:border-[#849753] hover:bg-[#849753]/5">
 
                                     <input type="checkbox" name="assignments[{{ $weekNumber }}][]"
                                         value="{{ $therapist->id }}" @checked(in_array((string) $therapist->id, $week['therapist_ids'], true))

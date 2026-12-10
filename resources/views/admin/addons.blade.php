@@ -89,7 +89,7 @@
 
                     {{-- Total --}}
                     <div
-                        class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 flex items-center justify-center">
+                        class="bg-white rounded-xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 flex items-center justify-center">
 
                         <div class="text-center">
 
@@ -108,7 +108,7 @@
 
                     {{-- Active --}}
                     <div
-                        class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 flex items-center justify-center">
+                        class="bg-white rounded-xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 flex items-center justify-center">
 
                         <div class="text-center">
 
@@ -127,7 +127,7 @@
 
                     {{-- Inactive --}}
                     <div
-                        class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 flex items-center justify-center">
+                        class="bg-white rounded-xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 flex items-center justify-center">
 
                         <div class="text-center">
 
@@ -147,7 +147,7 @@
 
 
                 {{-- Search / Filter --}}
-                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
+                <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 mb-6">
 
                     <form method="GET" action="{{ route('admin.addons') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
 
@@ -184,7 +184,7 @@
 
 
                 {{-- All Add Ons --}}
-                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm overflow-hidden">
 
                     <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
 

@@ -22,7 +22,7 @@
                 <div class="lg:col-span-2 space-y-6">
 
                     {{-- Profile Information --}}
-                    <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+                    <section class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm p-5">
 
                         <h2 class="text-lg font-semibold text-gray-800 mb-4">
                             Profile Information
@@ -97,7 +97,7 @@
 
                     {{-- Security --}}
 
-                    <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5" x-data="{
+                    <section class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm p-5" x-data="{
                         showCurrentPassword: false,
                         showNewPassword: false,
                         showConfirmPassword: false
@@ -233,7 +233,7 @@
                 <aside class="space-y-6">
 
                     {{-- Account Information --}}
-                    <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+                    <section class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm p-5">
 
                         <h2 class="text-lg font-semibold text-gray-800 mb-4">
                             Account Information

@@ -100,7 +100,7 @@
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-8">
 
                     <div
-                        class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 flex items-center justify-center">
+                        class="bg-white rounded-xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 flex items-center justify-center">
 
                         <div class="text-center">
 
@@ -118,7 +118,7 @@
 
 
                     <div
-                        class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 flex items-center justify-center">
+                        class="bg-white rounded-xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 flex items-center justify-center">
 
                         <div class="text-center">
 
@@ -136,7 +136,7 @@
 
 
                     <div
-                        class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 flex items-center justify-center">
+                        class="bg-white rounded-xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 flex items-center justify-center">
 
                         <div class="text-center">
 
@@ -334,7 +334,7 @@
                 {{-- FILTER --}}
                 {{-- ========================================================= --}}
 
-                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
+                <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 mb-6">
 
                     <form method="GET" action="{{ route('admin.services') }}"
                         class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -376,7 +376,7 @@
                 {{-- ALL SERVICES --}}
                 {{-- ========================================================= --}}
 
-                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm overflow-hidden">
 
                     <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
 

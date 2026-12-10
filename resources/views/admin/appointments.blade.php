@@ -56,7 +56,7 @@
                 {{-- Total Appointments --}}
 
                 <div
-                    class="bg-white rounded-xl border border-gray-200
+                    class="bg-white rounded-xl border-4 border-[#849753]
                     shadow-sm p-4 sm:p-5 flex-1 min-w-35">
 
                     <div class="text-center">
@@ -77,7 +77,7 @@
                 {{-- Confirmed --}}
 
                 <div
-                    class="bg-white rounded-xl border border-gray-200
+                    class="bg-white rounded-xl border-4 border-[#849753]
                     shadow-sm p-4 sm:p-5 flex-1 min-w-35">
 
                     <div class="text-center">
@@ -98,7 +98,7 @@
                 {{-- Rejected --}}
 
                 <div
-                    class="bg-white rounded-xl border border-gray-200
+                    class="bg-white rounded-xl border-4 border-[#849753]
                     shadow-sm p-4 sm:p-5 flex-1 min-w-35">
 
                     <div class="text-center">
@@ -119,7 +119,7 @@
                 {{-- Pending --}}
 
                 <div
-                    class="bg-white rounded-xl border border-gray-200
+                    class="bg-white rounded-xl border-4 border-[#849753]
                     shadow-sm p-4 sm:p-5 flex-1 min-w-35">
 
                     <div class="text-center">
@@ -140,7 +140,7 @@
                 {{-- Cancelled --}}
 
                 <div
-                    class="bg-white rounded-xl border border-gray-200
+                    class="bg-white rounded-xl border-4 border-[#849753]
                     shadow-sm p-4 sm:p-5 flex-1 min-w-35">
 
                     <div class="text-center">
@@ -161,7 +161,7 @@
                 {{-- No Show --}}
 
                 <div
-                    class="bg-white rounded-xl border border-gray-200
+                    class="bg-white rounded-xl border-4 border-[#849753]
                     shadow-sm p-4 sm:p-5 flex-1 min-w-35">
 
                     <div class="text-center">
@@ -186,7 +186,7 @@
             {{-- ====================================================== --}}
 
 
-            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
+            <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 mb-6">
 
                 <form method="GET" action="{{ route('admin.appointments') }}"
                     class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -290,8 +290,7 @@
             {{-- APPOINTMENT TABLE --}}
             {{-- ====================================================== --}}
 
-            <div class="bg-white rounded-2xl border border-gray-200
-                shadow-sm overflow-hidden">
+            <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm overflow-hidden">
 
                 @if ($appointments->isEmpty())
 

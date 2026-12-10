@@ -22,7 +22,7 @@
         </div>
 
 
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="bg-white rounded-2xl shadow-sm border-4 border-[#849753] overflow-hidden">
 
             <div class="overflow-x-auto">
 
@@ -30,12 +30,12 @@
 
                     <thead class="bg-[#F4EDDB] text-gray-700">
                         <tr>
-                            <th class="px-6 py-4">Customer</th>
-                            <th class="px-6 py-4">Email</th>
-                            <th class="px-6 py-4">Phone</th>
-                            <th class="px-6 py-4">Archived By</th>
-                            <th class="px-6 py-4">Archived Date</th>
-                            <th class="px-6 py-4 text-center">Action</th>
+                            <th class="px-6 py-4 border-b-2 border-[#849753]">Customer</th>
+                            <th class="px-6 py-4 border-b-2 border-[#849753]">Email</th>
+                            <th class="px-6 py-4 border-b-2 border-[#849753]">Phone</th>
+                            <th class="px-6 py-4 border-b-2 border-[#849753]">Archived By</th>
+                            <th class="px-6 py-4 border-b-2 border-[#849753]">Archived Date</th>
+                            <th class="px-6 py-4 text-center border-b-2 border-[#849753]">Action</th>
                         </tr>
                     </thead>
 
@@ -44,27 +44,27 @@
                         @forelse($users as $user)
                             <tr class="hover:bg-gray-50">
 
-                                <td class="px-6 py-4 font-semibold text-gray-800">
+                                <td class="px-6 py-4 font-semibold text-gray-800 border-b-2 border-[#849753]">
                                     {{ $user->name }}
                                 </td>
 
-                                <td class="px-6 py-4 text-gray-600">
+                                <td class="px-6 py-4 text-gray-600 border-b-2 border-[#849753]">
                                     {{ $user->email }}
                                 </td>
 
-                                <td class="px-6 py-4 text-gray-600">
+                                <td class="px-6 py-4 text-gray-600 border-b-2 border-[#849753]">
                                     {{ $user->phone ?? '—' }}
                                 </td>
 
-                                <td class="px-6 py-4 text-gray-600">
+                                <td class="px-6 py-4 text-gray-600 border-b-2 border-[#849753]">
                                     {{ $user->archivedBy?->name ?? 'Unknown' }}
                                 </td>
 
-                                <td class="px-6 py-4 text-gray-600">
+                                <td class="px-6 py-4 text-gray-600 border-b-2 border-[#849753]">
                                     {{ $user->deleted_at?->format('M d, Y h:i A') }}
                                 </td>
 
-                                <td class="px-6 py-4 text-center">
+                                <td class="px-6 py-4 text-center border-b-2 border-[#849753]">
 
                                     <form method="POST" action="{{ route('admin.users.restore', $user->id) }}"
                                         onsubmit="return confirm('Restore this customer account?')">

@@ -13,18 +13,12 @@
         <div class="flex-1 p-4 sm:p-6">
 
 
-            {{-- Page Header --}}
-            <div class="mb-6">
+            {{-- NAVIGATION --}}
+            <div class="mb-6 flex flex-wrap gap-3">
 
                 <a href="{{ route('admin.users') }}"
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
                     Manage Customers
-
-                </a>
-
-                <a href="{{ route('admin.users.archived') }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                    Archived Customers
                 </a>
 
                 <a href="{{ route('admin.therapists') }}"
@@ -35,8 +29,8 @@
                 <a href="{{ route('admin.therapist-weekly-assignments.index') }}"
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
                     Manage Therapist Schedule
-
                 </a>
+
             </div>
 
             {{-- Page Header --}}
@@ -51,7 +45,7 @@
 
                 {{-- Total Users --}}
                 <div
-                    class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 flex items-center justify-center">
+                    class="bg-white rounded-xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 flex items-center justify-center">
                     <div class="text-center">
                         <p class="text-xl sm:text-2xl font-bold text-gray-800">
                             {{ $stats['total'] }}
@@ -64,7 +58,7 @@
 
                 {{-- Active --}}
                 <div
-                    class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 flex items-center justify-center">
+                    class="bg-white rounded-xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 flex items-center justify-center">
                     <div class="text-center">
                         <p class="text-xl sm:text-2xl font-bold text-gray-800">
                             {{ $stats['active'] }}
@@ -77,7 +71,7 @@
 
                 {{-- Pending --}}
                 <div
-                    class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 flex items-center justify-center">
+                    class="bg-white rounded-xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 flex items-center justify-center">
                     <div class="text-center">
                         <p class="text-xl sm:text-2xl font-bold text-gray-800">
                             {{ $stats['pending'] }}
@@ -90,7 +84,7 @@
 
                 {{-- Online Now --}}
                 <div
-                    class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 flex items-center justify-center">
+                    class="bg-white rounded-xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 flex items-center justify-center">
                     <div class="text-center">
                         <p class="text-xl sm:text-2xl font-bold text-gray-800">
                             {{ $stats['online'] }}
@@ -105,13 +99,14 @@
 
 
             {{-- Filters --}}
-            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
+            <div class="mb-6 rounded-2xl border-4 border-[#849753] bg-white p-4 shadow-sm sm:p-5">
 
-                <form method="GET" action="{{ route('admin.users') }}" class="flex flex-wrap items-end gap-3">
+                <form method="GET" action="{{ route('admin.users') }}"
+                    class="flex flex-col items-end gap-3 sm:flex-row sm:flex-nowrap">
 
                     {{-- Search --}}
-                    <div class="w-full sm:w-96">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                    <div class="w-full min-w-0 flex-1">
+                        <label class="mb-1 block text-sm font-medium text-gray-700">
                             Search
                         </label>
 
@@ -122,8 +117,8 @@
                     </div>
 
                     {{-- Status --}}
-                    <div class="w-full sm:w-80">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                    <div class="w-full min-w-0 sm:w-48 sm:shrink-0">
+                        <label class="mb-1 block text-sm font-medium text-gray-700">
                             Status
                         </label>
 
@@ -146,8 +141,8 @@
                     </div>
 
                     {{-- Joined Date --}}
-                    <div class="w-full sm:w-72">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                    <div class="w-full min-w-0 sm:w-48 sm:shrink-0">
+                        <label class="mb-1 block text-sm font-medium text-gray-700">
                             Joined Date
                         </label>
 
@@ -157,9 +152,10 @@
                     </div>
 
                     {{-- Reset --}}
-                    <div class="w-full sm:w-80">
+                    <div class="w-full sm:w-auto sm:shrink-0">
                         <a href="{{ route('admin.users') }}"
-                            class="block w-full rounded-lg border border-gray-300 px-6 py-2 text-sm text-white hover:bg-[#6F4E37] bg-[#849753] text-center">
+                            class="flex w-full items-center justify-center rounded-lg bg-[#849753] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#6F4E37] sm:w-auto">
+                            <i class="fa-solid fa-rotate-left mr-2"></i>
                             Reset
                         </a>
                     </div>
@@ -170,7 +166,22 @@
 
 
             {{-- Users Table --}}
-            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm overflow-hidden">
+
+
+                {{-- Header --}}
+                <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+
+                    <h2 class="text-lg font-semibold text-gray-800">
+                    </h2>
+
+                    <a href="{{ route('admin.users.archived') }}"
+                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                        <i class="fa-solid fa-box-archive"></i>
+                        Archived Customers
+                    </a>
+
+                </div>
 
                 {{-- Empty State --}}
                 @if ($users->isEmpty())
@@ -306,7 +317,8 @@
                                                 <span
                                                     class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold rounded-full whitespace-nowrap">
 
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+                                                    <span
+                                                        class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
 
                                                     Online
 
@@ -541,16 +553,40 @@
                                 </p>
                             </div>
 
+
                             {{-- New Password --}}
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-1.5">
                                     New Password
                                 </label>
 
-                                <input type="password" name="password" x-model="editForm.password" minlength="8"
-                                    autocomplete="new-password" placeholder="Enter new password"
-                                    class="w-full rounded-xl border border-gray-300 px-4 py-3
-                                focus:border-[#849753] focus:ring-[#849753]">
+                                <div class="relative">
+                                    <input :type="showNewPassword ? 'text' : 'password'" name="password"
+                                        x-model="editForm.password" minlength="8" autocomplete="new-password"
+                                        placeholder="Enter new password"
+                                        class="w-full rounded-xl border border-gray-300 px-4 py-3 pr-12 focus:border-[#849753] focus:ring-[#849753]">
+
+                                    <button type="button" @click="showNewPassword = !showNewPassword"
+                                        class="absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 hover:text-[#849753]">
+
+                                        {{-- Eye Icon --}}
+                                        <svg x-show="!showNewPassword" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+                                            fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7Z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+
+                                        {{-- Eye Slash Icon --}}
+                                        <svg x-show="showNewPassword" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+                                            fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="m3 3 18 18M10.58 10.59a2 2 0 0 0 2.83 2.83" />
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M9.88 5.08A10.8 10.8 0 0 1 12 4.88c6.25 0 9.75 7.12 9.75 7.12a15.9 15.9 0 0 1-3.03 3.9M6.23 6.23C3.7 7.86 2.25 12 2.25 12s3.5 7.12 9.75 7.12c1.2 0 2.3-.22 3.3-.6" />
+                                        </svg>
+                                    </button>
+                                </div>
 
                                 @error('password')
                                     <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
@@ -563,12 +599,35 @@
                                     Confirm New Password
                                 </label>
 
-                                <input type="password" name="password_confirmation"
-                                    x-model="editForm.password_confirmation" minlength="8" autocomplete="new-password"
-                                    placeholder="Confirm new password"
-                                    class="w-full rounded-xl border border-gray-300 px-4 py-3
-                                focus:border-[#849753] focus:ring-[#849753]">
+                                <div class="relative">
+                                    <input :type="showConfirmPassword ? 'text' : 'password'" name="password_confirmation"
+                                        x-model="editForm.password_confirmation" minlength="8"
+                                        autocomplete="new-password" placeholder="Confirm new password"
+                                        class="w-full rounded-xl border border-gray-300 px-4 py-3 pr-12 focus:border-[#849753] focus:ring-[#849753]">
+
+                                    <button type="button" @click="showConfirmPassword = !showConfirmPassword"
+                                        class="absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 hover:text-[#849753]">
+
+                                        <svg x-show="!showConfirmPassword" xmlns="http://www.w3.org/2000/svg"
+                                            class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                            stroke-width="1.8">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7Z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+
+                                        <svg x-show="showConfirmPassword" xmlns="http://www.w3.org/2000/svg"
+                                            class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                            stroke-width="1.8">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="m3 3 18 18M10.58 10.59a2 2 0 0 0 2.83 2.83" />
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M9.88 5.08A10.8 10.8 0 0 1 12 4.88c6.25 0 9.75 7.12 9.75 7.12s-3.5 7.12-9.75 7.12c-1.2 0-2.3-.22-3.3-.6" />
+                                        </svg>
+                                    </button>
+                                </div>
                             </div>
+
 
                         </div>
 
@@ -907,6 +966,10 @@
 
                 showEditModal: false,
 
+
+                showNewPassword: false,
+                showConfirmPassword: false,
+
                 editForm: {
                     id: '',
                     name: '',
@@ -1062,6 +1125,9 @@
                         password_confirmation: ''
                     };
 
+                    this.showNewPassword = false;
+                    this.showConfirmPassword = false;
+
                     this.showEditModal = true;
 
                     document.body.classList.add('overflow-hidden');
@@ -1069,6 +1135,9 @@
 
                 closeEditModal() {
                     this.showEditModal = false;
+
+                    this.showNewPassword = false;
+                    this.showConfirmPassword = false;
 
                     this.editForm = {
                         id: '',

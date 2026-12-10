@@ -41,7 +41,7 @@
             {{-- STATISTICS --}}
             <div class="mb-8 flex flex-wrap items-center gap-4">
 
-                <div class="flex-1 min-w-35 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+                <div class="flex-1 min-w-35 rounded-xl border-4 border-[#849753] bg-white p-4 shadow-sm sm:p-5">
                     <div class="text-center">
                         <p class="text-xl font-bold text-gray-800 sm:text-2xl">
                             {{ $totalArchivedAppointments }}
@@ -56,7 +56,7 @@
             </div>
 
             {{-- FILTERS --}}
-            <div class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div class="mb-6 rounded-2xl border-4 border-[#849753] bg-white p-4 shadow-sm sm:p-5">
 
                 <form method="GET" action="{{ route('admin.appointments.archived') }}"
                     class="grid grid-cols-1 gap-4 md:grid-cols-4">
@@ -126,7 +126,7 @@
             </div>
 
             {{-- APPOINTMENT TABLE --}}
-            <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div class="overflow-hidden rounded-2xl border-4 border-[#849753] bg-white shadow-sm">
 
                 @if ($appointments->isEmpty())
 
