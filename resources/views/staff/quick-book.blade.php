@@ -39,7 +39,7 @@
                         {{-- =================================================
                         CUSTOMER INFORMATION
                     ================================================== --}}
-                        <div class="rounded-2xl bg-white p-6 shadow-sm">
+                        <div class="rounded-2xl bg-white p-6 shadow-sm border-4 border-[#849753]">
 
                             <div class="mb-6 flex items-start gap-4">
                                 <div>
@@ -55,14 +55,14 @@
                                 {{-- Customer Name --}}
                                 <div class="md:col-span-2">
 
-                                    <label for="customer_name" class="mb-2 block text-sm font-semibold text-gray-700">
+                                    <label for="customer_name" class="mb-2 block text-sm font-semibold text-gray-700 ">
                                         Customer Name
                                     </label>
 
                                     <input type="text" id="customer_name" name="customer_name"
                                         value="{{ old('customer_name') }}" required maxlength="255"
                                         placeholder="Enter customer name"
-                                        class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
 
                                     @error('customer_name')
                                         <p class="mt-1 text-xs text-red-500">
@@ -81,7 +81,7 @@
 
                                     <input type="text" id="phone" name="phone" value="{{ old('phone') }}" required
                                         maxlength="20" placeholder="09XXXXXXXXX"
-                                        class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
 
                                     @error('phone')
                                         <p class="mt-1 text-xs text-red-500">
@@ -103,7 +103,7 @@
 
                                     <input type="email" id="email" name="email" value="{{ old('email') }}"
                                         maxlength="255" placeholder="customer@example.com"
-                                        class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
 
                                     @error('email')
                                         <p class="mt-1 text-xs text-red-500">
@@ -119,7 +119,7 @@
                         {{-- =================================================
                         APPOINTMENT DETAILS
                     ================================================== --}}
-                        <div class="rounded-2xl bg-white p-6 shadow-sm">
+                        <div class="rounded-2xl bg-white p-6 shadow-sm border-4 border-[#849753]">
 
                             <div class="mb-6 flex items-start gap-4">
                                 <div>
@@ -141,7 +141,7 @@
 
                                     <select id="service_id" name="service_id" x-model="serviceId" @change="serviceChanged()"
                                         required
-                                        class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
                                         <option value="">
                                             Select a service
                                         </option>
@@ -178,7 +178,7 @@
                                     </label>
 
                                     <select id="level" name="level" required
-                                        class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
                                         <option value="">
                                             Select level
                                         </option>
@@ -212,7 +212,7 @@
                                     </label>
 
                                     <select id="add_on_id" name="add_on_id" x-model="addOnId" @change="addOnChanged()"
-                                        class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
                                         <option value="">
                                             No add-on
                                         </option>
@@ -252,7 +252,7 @@
                                     </label>
 
                                     <select id="has_previous_operations" name="has_previous_operations" required
-                                        class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
                                         <option value="">
                                             Select an option
                                         </option>
@@ -285,7 +285,7 @@
 
                                     <select id="therapist_id" name="therapist_id" x-model="therapistId"
                                         @change="loadSlots()" required
-                                        class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
                                         <option value="">
                                             Select a therapist
                                         </option>
@@ -317,7 +317,7 @@
 
                                     <textarea id="body_problem" name="body_problem" rows="4" maxlength="2000"
                                         placeholder="Enter any body problem, pain area, or important notes..."
-                                        class="w-full resize-none rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">{{ old('body_problem') }}</textarea>
+                                        class="w-full resize-none rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">{{ old('body_problem') }}</textarea>
 
                                     @error('body_problem')
                                         <p class="mt-1 text-xs text-red-500">
@@ -333,7 +333,7 @@
                         {{-- =================================================
                         SCHEDULE
                     ================================================== --}}
-                        <div class="rounded-2xl bg-white p-6 shadow-sm">
+                        <div class="rounded-2xl bg-white p-6 shadow-sm border-4 border-[#849753]">
 
                             <div class="mb-6 flex items-start gap-4">
                                 <div>
@@ -354,7 +354,7 @@
                                 <input type="date" id="appointment_date" name="appointment_date"
                                     x-model="appointmentDate" @change="loadSlots()"
                                     min="{{ now()->timezone('Asia/Manila')->format('Y-m-d') }}" required
-                                    class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                    class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
 
                                 @error('appointment_date')
                                     <p class="mt-1 text-xs text-red-500">
@@ -544,7 +544,7 @@
                         {{-- =================================================
     PAYMENT
 ================================================== --}}
-                        <div class="rounded-2xl bg-white p-6 shadow-sm">
+                        <div class="rounded-2xl bg-white p-6 shadow-sm border-4 border-[#849753]">
 
                             <div class="mb-6">
                                 <h2 class="text-lg font-bold text-[#2F2420]">
@@ -557,9 +557,9 @@
 
                                 {{-- GCASH --}}
                                 <label
-                                    class="flex cursor-pointer items-center justify-between rounded-xl border border-[#849753]/20 bg-[#849753]/5 px-4 py-4 transition hover:bg-[#849753]/10">
+                                    class="flex cursor-pointer items-center justify-between rounded-xl border-2 border-[#849753] bg-[#849753]/5 px-4 py-4 transition hover:bg-[#849753]/10">
 
-                                    <div class="flex items-center gap-3">
+                                    <div class="flex items-center gap-3 ">
 
                                         <input type="radio" name="payment_method" value="gcash"
                                             class="h-4 w-4 accent-[#849753]" required>
@@ -575,7 +575,7 @@
 
                                 {{-- PAY AT COUNTER --}}
                                 <label
-                                    class="flex cursor-pointer items-center justify-between rounded-xl border border-[#849753]/20 bg-[#849753]/5 px-4 py-4 transition hover:bg-[#849753]/10">
+                                    class="flex cursor-pointer items-center justify-between rounded-xl border-2 border-[#849753] bg-[#849753]/5 px-4 py-4 transition hover:bg-[#849753]/10">
 
                                     <div class="flex items-center gap-3">
 
@@ -602,7 +602,7 @@
                                     Payment Status
                                 </label>
 
-                                <div class="rounded-xl border border-[#849753]/30 bg-[#849753]/10 px-4 py-4">
+                                <div class="rounded-xl border-2 border-[#849753] bg-[#849753]/10 px-4 py-4">
 
                                     <p class="text-sm font-bold text-[#2F2420]">
                                         Paid
@@ -625,7 +625,7 @@
                 ================================================== --}}
                     <div class="xl:col-span-1">
 
-                        <div class="sticky top-6 rounded-2xl bg-white p-6 shadow-sm">
+                        <div class="sticky top-6 rounded-2xl bg-white p-6 shadow-sm border-4 border-[#849753]">
 
                             <div class="flex items-center justify-between">
 

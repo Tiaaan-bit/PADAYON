@@ -36,7 +36,7 @@
 
         {{-- FILTERS --}}
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
+        <div class="bg-white rounded-xl shadow-sm border-4 border-[#849753] p-4 mb-6">
 
             <form method="GET" action="{{ route('staff.transactions') }}"
                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -107,7 +107,7 @@
 
 
         {{-- TRANSACTION TABLE --}}
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="bg-white rounded-xl shadow-sm border-4 border-[#849753] overflow-hidden">
 
             <div class="overflow-x-auto">
 

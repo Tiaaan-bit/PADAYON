@@ -48,7 +48,7 @@
             {{-- ====================================================== --}}
 
 
-            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
+            <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 mb-6">
 
                 <form method="GET" action="{{ route('staff.appointments') }}"
                     class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -152,8 +152,7 @@
             {{-- APPOINTMENT TABLE --}}
             {{-- ====================================================== --}}
 
-            <div class="bg-white rounded-2xl border border-gray-200
-                shadow-sm overflow-hidden">
+            <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm overflow-hidden">
 
                 @if ($appointments->isEmpty())
 
@@ -173,9 +172,9 @@
 
                     </div>
                 @else
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto ">
 
-                        <table class="w-full text-sm">
+                        <table class="w-full text-sm ">
 
                             <thead>
 

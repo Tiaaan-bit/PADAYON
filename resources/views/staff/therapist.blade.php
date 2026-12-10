@@ -24,7 +24,7 @@
             {{-- FILTERS --}}
             {{-- ========================================================= --}}
 
-            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
+            <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm p-4 sm:p-5 mb-6">
 
                 <form method="GET" action="{{ route('staff.therapists') }}"
                     class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
@@ -121,7 +121,7 @@
             {{-- THERAPISTS --}}
             {{-- ========================================================= --}}
 
-            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5">
+            <div class="bg-white rounded-2xl border-4 border-[#849753] shadow-sm p-4 sm:p-5">
 
                 @if ($therapists->isEmpty())
 
@@ -158,7 +158,7 @@
                             @endphp
 
                             <div
-                                class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden hover:shadow-md transition">
+                                class="rounded-2xl border-4 border-[#849753] bg-white shadow-sm overflow-hidden hover:shadow-md transition">
 
                                 {{-- Image --}}
                                 <div class="relative h-60 bg-gray-100">

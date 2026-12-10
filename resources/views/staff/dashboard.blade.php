@@ -107,10 +107,10 @@
 
                 {{-- Today's Appointments --}}
                 <a href="{{ route('staff.dashboard', ['period' => 'today']) }}"
-                    class="flex flex-col items-center justify-center rounded-2xl border p-5 text-center shadow-sm transition
+                    class="flex flex-col items-center justify-center rounded-2xl border-4 border-[#849753] p-5 text-center shadow-sm transition
         {{ $appointmentPeriod === 'today'
-            ? 'border-[#849753] bg-white ring-2 ring-[#849753]/20'
-            : 'border-gray-100 bg-white hover:border-[#849753]/50 hover:shadow-md' }}">
+            ? 'border-[#6F4E37] bg-white ring-2 ring-[#849753]/20'
+            : 'border-[#6F4E37] bg-white hover:border-[#6F4E37] hover:shadow-md' }}">
 
                     <div class="flex items-center gap-2">
                         <p class="text-sm font-medium text-gray-500">
@@ -129,10 +129,10 @@
 
                 {{-- This Week's Appointments --}}
                 <a href="{{ route('staff.dashboard', ['period' => 'week']) }}"
-                    class="flex flex-col items-center justify-center rounded-2xl border p-5 text-center shadow-sm transition
+                    class="flex flex-col items-center justify-center rounded-2xl border-4 border-[#849753] p-5 text-center shadow-sm transition
         {{ $appointmentPeriod === 'week'
-            ? 'border-[#849753] bg-white ring-2 ring-[#849753]/20'
-            : 'border-gray-100 bg-white hover:border-[#849753]/50 hover:shadow-md' }}">
+            ? 'border-[#6F4E37] bg-white ring-2 ring-[#849753]/20'
+            : 'border-[#6F4E37] bg-white hover:border-[#6F4E37] hover:shadow-md' }}">
 
                     <div class="flex items-center gap-2">
                         <p class="text-sm font-medium text-gray-500">
@@ -153,7 +153,7 @@
 
                 {{-- Therapists Available --}}
                 <div
-                    class="flex flex-col items-center justify-center rounded-2xl border border-gray-100 bg-white p-5 text-center shadow-sm">
+                    class="flex flex-col items-center justify-center rounded-2xl border-4 border-[#849753] bg-white p-5 text-center shadow-sm">
 
                     <p class="text-sm font-medium text-gray-500">
                         Therapists Available
@@ -175,7 +175,7 @@
 
                 {{-- APPOINTMENTS TABLE --}}
                 <section
-                    class="flex h-130 min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+                    class="flex h-130 min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border-4 border-[#849753] bg-white shadow-sm">
 
                     {{-- HEADER --}}
                     <div class="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-4">
@@ -245,15 +245,15 @@
                                             </th>
                                         @endif
 
-                                        <th class="px-5 py-4">Time</th>
-                                        <th class="px-5 py-4">Customer</th>
-                                        <th class="px-5 py-4">Service</th>
-                                        <th class="px-5 py-4">Therapist</th>
-                                        <th class="px-5 py-4">Appointment Status</th>
-                                        <th class="px-5 py-4">Payment Status</th>
-                                        <th class="px-5 py-4">Payment Method</th>
-                                        <th class="px-5 py-4 text-right">Paid</th>
-                                        <th class="px-5 py-4 text-right">Balance</th>
+                                        <th class="px-5 py-4 border-b-2 border-[#849753]">Time</th>
+                                        <th class="px-5 py-4 border-b-2 border-[#849753]">Customer</th>
+                                        <th class="px-5 py-4 border-b-2 border-[#849753]">Service</th>
+                                        <th class="px-5 py-4 border-b-2 border-[#849753]">Therapist</th>
+                                        <th class="px-5 py-4 border-b-2 border-[#849753]">Appointment Status</th>
+                                        <th class="px-5 py-4 border-b-2 border-[#849753]">Payment Status</th>
+                                        <th class="px-5 py-4 border-b-2 border-[#849753]">Payment Method</th>
+                                        <th class="px-5 py-4 text-right border-b-2 border-[#849753]">Paid</th>
+                                        <th class="px-5 py-4 text-right border-b-2 border-[#849753]">Balance</th>
 
                                     </tr>
                                 </thead>
@@ -292,7 +292,7 @@
                                             @endif
 
                                             {{-- TIME --}}
-                                            <td class="whitespace-nowrap px-5 py-4">
+                                            <td class="whitespace-nowrap px-5 py-4 border-b-2 border-[#849753]">
 
                                                 <span class="font-semibold text-[#6F4E37]">
                                                     {{ \Carbon\Carbon::parse($appointment->appointment_time)->format('g:i A') }}
@@ -307,7 +307,7 @@
                                             </td>
 
                                             {{-- CUSTOMER --}}
-                                            <td class="px-5 py-4">
+                                            <td class="px-5 py-4 border-b-2 border-[#849753]">
 
                                                 <p class="font-semibold text-gray-900">
                                                     {{ $customerName($appointment) }}
@@ -316,7 +316,7 @@
                                             </td>
 
                                             {{-- SERVICE --}}
-                                            <td class="max-w-64 px-5 py-4">
+                                            <td class="max-w-64 px-5 py-4 border-b-2 border-[#849753]">
 
                                                 <p class="font-semibold text-gray-800">
                                                     {{ $appointment->service?->name ?? 'Service not specified' }}
@@ -329,12 +329,13 @@
                                             </td>
 
                                             {{-- THERAPIST --}}
-                                            <td class="whitespace-nowrap px-5 py-4 text-gray-700">
+                                            <td
+                                                class="whitespace-nowrap px-5 py-4 text-gray-700 border-b-2 border-[#849753]">
                                                 {{ $appointment->therapist?->name ?? 'Not assigned' }}
                                             </td>
 
                                             {{-- APPOINTMENT STATUS --}}
-                                            <td class="whitespace-nowrap px-5 py-4">
+                                            <td class="whitespace-nowrap px-5 py-4 border-b-2 border-[#849753]">
 
                                                 <span
                                                     class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $statusClasses($appointment->status) }}">
@@ -346,7 +347,7 @@
                                             </td>
 
                                             {{-- PAYMENT STATUS --}}
-                                            <td class="whitespace-nowrap px-5 py-4">
+                                            <td class="whitespace-nowrap px-5 py-4 border-b-2 border-[#849753]">
 
                                                 <span
                                                     class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $paymentStatusClasses($appointment->payment_status) }}">
@@ -358,7 +359,8 @@
                                             </td>
 
                                             {{-- PAYMENT METHOD --}}
-                                            <td class="whitespace-nowrap px-5 py-4 text-gray-700">
+                                            <td
+                                                class="whitespace-nowrap px-5 py-4 text-gray-700 border-b-2 border-[#849753]">
 
                                                 <p class="font-medium">
                                                     {{ $paymentMethodLabel($appointment->payment_method) }}
@@ -371,7 +373,7 @@
                                             </td>
 
                                             {{-- PAID --}}
-                                            <td class="whitespace-nowrap px-5 py-4 text-right">
+                                            <td class="whitespace-nowrap px-5 py-4 text-right border-b-2 border-[#849753]">
 
                                                 <span class="font-semibold text-gray-800">
                                                     {{ $money($amountPaid) }}
@@ -380,7 +382,7 @@
                                             </td>
 
                                             {{-- BALANCE --}}
-                                            <td class="whitespace-nowrap px-5 py-4 text-right">
+                                            <td class="whitespace-nowrap px-5 py-4 text-right border-b-2 border-[#849753]">
 
                                                 <span
                                                     class="font-semibold {{ $remainingBalance > 0 ? 'text-red-600' : 'text-green-700' }}">
@@ -411,7 +413,7 @@
             {{-- + APPOINTMENT STATISTICS --}}
             <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_2.2fr]">
                 {{-- APPOINTMENT STATISTICS --}}
-                <section class="h-90 overflow-hidden rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+                <section class="h-90 overflow-hidden rounded-2xl border-4 border-[#849753] bg-white p-5 shadow-sm">
                     <div>
                         <h2 class="font-bold text-gray-900">
                             Today's Appointment Statistics
@@ -454,7 +456,7 @@
 
 
 
-                <section class="h-90 overflow-hidden rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+                <section class="h-90 overflow-hidden rounded-2xl border-4 border-[#849753] bg-white p-5 shadow-sm">
 
                     {{-- Header --}}
                     <div class="flex items-start justify-between gap-2">
@@ -519,7 +521,7 @@
                                 @endphp
 
                                 <div
-                                    class="flex w-48 min-w-48 shrink-0 flex-col items-center rounded-xl border border-gray-100 bg-[#F8F6F2] p-4 text-center transition hover:border-[#849753]/40 hover:shadow-sm">
+                                    class="flex w-48 min-w-48 shrink-0 flex-col items-center rounded-xl border-2 border-[#849753] bg-[#F8F6F2] p-4 text-center transition hover:border-[#849753]/40 hover:shadow-sm">
 
                                     {{-- Profile Image --}}
                                     @if ($therapist->image)

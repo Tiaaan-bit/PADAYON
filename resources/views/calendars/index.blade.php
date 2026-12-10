@@ -13,7 +13,7 @@
         </div>
 
         {{-- CALENDAR --}}
-        <div class="mx-auto w-full max-w-6xl rounded-lg border border-gray-100 bg-white p-3 shadow-sm sm:p-4">
+        <div class="mx-auto w-full max-w-6xl rounded-lg border-4 border-[#849753] bg-white p-3 shadow-sm sm:p-4">
 
             <div id="calendar"></div>
         </div>
@@ -66,7 +66,7 @@
         }
 
         /* Hide individual appointments inside the calendar cells.
-                                                                               Appointment data is still used for counts and details. */
+                                                                                   Appointment data is still used for counts and details. */
         #calendar .fc-daygrid-event,
         #calendar .fc-timegrid-event,
         #calendar .fc-daygrid-more-link,
