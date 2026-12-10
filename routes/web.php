@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AboutPageSettingController;
-use App\Http\Controllers\Admin\AdminAddOnsController;
+use App\Http\Controllers\Admin\AdminAddonsController;
 use App\Http\Controllers\Admin\AdminAppointmentsController;
 use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminCalendarController;
@@ -172,11 +172,11 @@ Route::middleware('auth.admin')->prefix('admin')->name('admin.')->group(function
     Route::delete('/services/{service}', [AdminServicesController::class, 'destroy'])->name('destroy');
 
     //---Admin Add-Ons Controller---//
-    Route::get('/addons', [AdminAddOnsController::class, 'addons'])->name('addons');
-    Route::post('/addons', [AdminAddOnsController::class, 'store'])->name('addons.store');
-    Route::get('/addons/{addOn}/edit', [AdminAddOnsController::class, 'edit'])->name('addons.edit');
-    Route::put('/addons/{addOn}', [AdminAddOnsController::class, 'update'])->name('addons.update');
-    Route::delete('/addons/{addOn}', [AdminAddOnsController::class, 'destroy'])->name('addons.destroy');
+    Route::get('/addons', [AdminAddonsController::class, 'addons'])->name('addons');
+    Route::post('/addons', [AdminAddonsController::class, 'store'])->name('addons.store');
+    Route::get('/addons/{addOn}/edit', [AdminAddonsController::class, 'edit'])->name('addons.edit');
+    Route::put('/addons/{addOn}', [AdminAddonsController::class, 'update'])->name('addons.update');
+    Route::delete('/addons/{addOn}', [AdminAddonsController::class, 'destroy'])->name('addons.destroy');
 
     //---Admin Therapist Controller---//
     Route::get('/therapists', [AdminTherapistController::class, 'index'])->name('therapists');
