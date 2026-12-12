@@ -30,9 +30,19 @@
                     Manage Transactions
                 </a>
 
+                <a href="{{ route('admin.therapistappointments') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                    Therapist Appointments
+                </a>
+
                 <a href="{{ route('admin.appointments.archived') }}"
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
                     Archived Appointments
+                </a>
+
+                <a href="{{ route('admin.quick-book') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                    Quick Book
                 </a>
 
             </div>

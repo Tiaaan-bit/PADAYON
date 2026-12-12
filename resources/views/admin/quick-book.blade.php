@@ -4,21 +4,42 @@
     <div x-data="quickBook()" x-init="init()" class="min-h-screen bg-[#D6BB9E] px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl">
 
-            {{-- =========================================================
-            HEADER
-        ========================================================== --}}
-            <div class="mb-8">
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            {{-- PAGE HEADER --}}
+            <div class="mb-6">
 
-                    <div>
 
-                        <h1 class="text-2xl font-bold text-[#2F2420] sm:text-3xl">
-                            Quick Book
-                        </h1>
+                <a href="{{ route('admin.appointments') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                    Manage Appointments
+                </a>
 
-                    </div>
+                <a href="{{ route('admin.transactions') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                    Manage Transactions
+                </a>
 
-                </div>
+                <a href="{{ route('admin.therapistappointments') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                    Therapist Appointments
+                </a>
+
+                <a href="{{ route('admin.appointments.archived') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                    Archived Appointments
+                </a>
+
+                <a href="{{ route('admin.quick-book') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
+                    Quick Book
+                </a>
+
+            </div>
+            {{-- PAGE HEADER --}}
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold text-[#2F2420]">
+                    Quick Book
+                </h1>
+
             </div>
 
 

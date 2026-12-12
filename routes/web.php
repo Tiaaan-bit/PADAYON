@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\AdminProfileController;
 use App\Http\Controllers\Admin\AdminQuickBookController;
 use App\Http\Controllers\Admin\AdminReportsController;
 use App\Http\Controllers\Admin\AdminServicesController;
+use App\Http\Controllers\Admin\AdminTherapistAppointmentsController;
 use App\Http\Controllers\Admin\AdminTherapistController;
 use App\Http\Controllers\Admin\AdminTherapistWeeklyAssignmentController;
 use App\Http\Controllers\Admin\AdminTransactionsController;
@@ -199,6 +200,9 @@ Route::middleware('auth.admin')->prefix('admin')->name('admin.')->group(function
     Route::put('/appointments/{appointment}/cancel', [AdminAppointmentsController::class, 'cancel'])->name('appointments.cancel');
     Route::post('/appointments/{appointment}/therapist-change-request', [AdminAppointmentsController::class, 'requestTherapistChange'])->name('appointments.therapist-change.request');
 
+
+    Route::get('/therapist-appointments', [AdminTherapistAppointmentsController::class, 'index'])->name('therapistappointments');
+
     //---Admin Transaction Controller---//
     Route::get('/transactions', [AdminTransactionsController::class, 'transactions'])->name('transactions');
     Route::post('/transactions/{appointment}/mark-paid', [AdminTransactionsController::class, 'markAsPaid'])->name('transactions.mark-paid');
@@ -247,7 +251,7 @@ Route::middleware(['auth.staff'])->prefix('staff')->name('staff.')->group(functi
 
     Route::get('/dashboard', [StaffDashboardController::class, 'dashboard'])->name('dashboard');
 
-    //---Admin Quick Book Controller---//
+    //---Staff Quick Book Controller---//
     Route::get('/quick-book', [StaffQuickBookController::class, 'index'])->name('quick-book');
     Route::post('/quick-book', [StaffQuickBookController::class, 'store'])->name('quick-book.store');
     Route::get('/quick-book/available-slots', [StaffQuickBookController::class, 'availableSlots'])->name('quick-book.available-slots');

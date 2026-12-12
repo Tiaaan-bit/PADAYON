@@ -34,6 +34,9 @@ use App\Repositories\Admin\AddOn\AddOnRepositoryInterface;
 use App\Repositories\Admin\Therapist\TherapistRepository;
 use App\Repositories\Admin\Therapist\TherapistRepositoryInterface;
 
+use App\Repositories\Admin\TherapistAppointment\TherapistAppointmentRepository;
+use App\Repositories\Admin\TherapistAppointment\TherapistAppointmentRepositoryInterface;
+
 use App\Models\Therapists;
 use App\Policies\Admin\TherapistPolicy;
 
@@ -71,6 +74,8 @@ class AdminServiceProvider extends ServiceProvider
         $this->app->bind(TransactionRepositoryInterface::class, TransactionRepository::class);
 
         $this->app->bind(ReportRepositoryInterface::class, ReportRepository::class);
+
+        $this->app->bind(TherapistAppointmentRepositoryInterface::class, TherapistAppointmentRepository::class);
     }
 
     /**
