@@ -11,8 +11,9 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 use App\Notifications\Channels\SmsChannel;
+use Illuminate\Contracts\Queue\ShouldQueue;
 
-class TherapistChangeRequestedNotification extends Notification
+class TherapistChangeRequestedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
