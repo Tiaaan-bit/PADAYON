@@ -317,11 +317,12 @@ class MyAppointmentController extends Controller
             ->orderBy('appointment_time')
             ->get();
 
+
         /*
-    |--------------------------------------------------------------------------
-    | Booking Time Windows
-    |--------------------------------------------------------------------------
-    */
+|--------------------------------------------------------------------------
+| Booking Time Windows
+|--------------------------------------------------------------------------
+*/
 
         $windows = [
             [
@@ -334,46 +335,138 @@ class MyAppointmentController extends Controller
             ],
         ];
 
+        /*
+|--------------------------------------------------------------------------
+| Prepare Existing Appointment Ranges
+|--------------------------------------------------------------------------
+*/
+
+        $appointmentRanges = $appointments
+            ->map(fn($existingAppointment) => $this->getAppointmentRangeForReschedule($existingAppointment))
+            ->all();
+
         $slots = [];
 
         foreach ($windows as $window) {
             $opening = $window['opening'];
             $closing = $window['closing'];
 
-            for ($slotStart = $opening->copy(); $slotStart->lt($closing); $slotStart->addMinutes(30)) {
-                // Do not display past time slots for today.
-                if ($selectedDate->isSameDay(Carbon::now($timezone)->startOfDay()) && $slotStart->lte(Carbon::now($timezone))) {
+            for (
+                $slotStart = $opening->copy();
+                $slotStart->lt($closing);
+                $slotStart->addMinutes(30)
+            ) {
+                /*
+        |--------------------------------------------------------------------------
+        | Exclude Past Time Slots
+        |--------------------------------------------------------------------------
+        */
+
+                if (
+                    $selectedDate->isSameDay(Carbon::now($timezone)->startOfDay()) &&
+                    $slotStart->lte(Carbon::now($timezone))
+                ) {
+                    continue;
+                }
+
+                /*
+        |--------------------------------------------------------------------------
+        | Check Whether the 30-Minute Display Slot Is Booked
+        |--------------------------------------------------------------------------
+        */
+
+                $displayEnd = $slotStart->copy()->addMinutes(30);
+
+                if ($displayEnd->gt($closing)) {
+                    $displayEnd = $closing->copy();
+                }
+
+                $isBooked = false;
+
+                foreach ($appointmentRanges as $existingRange) {
+                    $hasOverlap =
+                        $slotStart->lt($existingRange['end']) &&
+                        $displayEnd->gt($existingRange['start']);
+
+                    if ($hasOverlap) {
+                        $isBooked = true;
+                        break;
+                    }
+                }
+
+                /*
+        |--------------------------------------------------------------------------
+        | Display Genuine Booked Slots
+        |--------------------------------------------------------------------------
+        */
+
+                if ($isBooked) {
+                    $slots[] = [
+                        'start' => $slotStart->format('H:i'),
+                        'end' => $displayEnd->format('H:i'),
+                        'label' => $slotStart->format('g:i A') . ' - ' . $displayEnd->format('g:i A'),
+                        'date_label' => $selectedDate->format('F j, Y'),
+                        'available' => false,
+                        'status' => 'booked',
+                    ];
+
+                    continue;
+                }
+
+                /*
+        |--------------------------------------------------------------------------
+        | Find the Next Appointment
+        |--------------------------------------------------------------------------
+        */
+
+                $nextBookingStart = $closing->copy();
+
+                foreach ($appointmentRanges as $existingRange) {
+                    if (
+                        $existingRange['start']->gt($slotStart) &&
+                        $existingRange['start']->lt($nextBookingStart)
+                    ) {
+                        $nextBookingStart = $existingRange['start']->copy();
+                    }
+                }
+
+                /*
+        |--------------------------------------------------------------------------
+        | Calculate Remaining Continuous Free Time
+        |--------------------------------------------------------------------------
+        */
+
+                $availableMinutes = (int) $slotStart->diffInMinutes($nextBookingStart);
+
+                /*
+        |--------------------------------------------------------------------------
+        | Hide Slots That Cannot Fit the Full Appointment
+        |--------------------------------------------------------------------------
+        */
+
+                if ($availableMinutes < $requiredMinutes) {
                     continue;
                 }
 
                 $slotEnd = $slotStart->copy()->addMinutes($requiredMinutes);
 
-                // The appointment must fit within the booking window.
                 if ($slotEnd->gt($closing)) {
                     continue;
                 }
 
-                $isAvailable = true;
+                /*
+        |--------------------------------------------------------------------------
+        | Available Slot
+        |--------------------------------------------------------------------------
+        */
 
-                foreach ($appointments as $existingAppointment) {
-                    $existingRange = $this->getAppointmentRangeForReschedule($existingAppointment);
-
-                    $hasOverlap = $slotStart->lt($existingRange['end']) && $slotEnd->gt($existingRange['start']);
-
-                    if ($hasOverlap) {
-                        $isAvailable = false;
-                        break;
-                    }
-                }
-
-                // Return both available and booked slots.
                 $slots[] = [
                     'start' => $slotStart->format('H:i'),
                     'end' => $slotEnd->format('H:i'),
                     'label' => $slotStart->format('g:i A') . ' - ' . $slotEnd->format('g:i A'),
                     'date_label' => $selectedDate->format('F j, Y'),
-                    'available' => $isAvailable,
-                    'status' => $isAvailable ? 'available' : 'booked',
+                    'available' => true,
+                    'status' => 'available',
                 ];
             }
         }

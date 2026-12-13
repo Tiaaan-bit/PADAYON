@@ -622,14 +622,6 @@
                                         </span>
                                     </div>
 
-                                    {{-- Adjust Time --}}
-                                    <div class="flex items-center gap-2">
-                                        <span class="w-3 h-3 rounded-full bg-yellow-400"></span>
-                                        <span class="text-xs font-medium text-gray-600">
-                                            Adjust Time
-                                        </span>
-                                    </div>
-
                                 </div>
                             </div>
 
@@ -699,244 +691,11 @@
                                         </template>
 
 
-                                        {{-- =====================================================
-                                             ADJUST SERVICE TIME
-                                        ====================================================== --}}
-                                        <template x-if="slot.status === 'adjust_service'">
-                                            <button type="button"
-                                                @click="
-                                                    selectedAdjustSlot = slot;
-                                                    showAdjustServiceModal = true;
-                                                "
-                                                class="w-full h-full text-left border-2 border-amber-300 rounded-2xl bg-amber-500 p-4 transition duration-200 hover:border-amber-500 hover:shadow-sm">
-                                                <div class="w-full">
-                                                    <p class="w-full text-center text-sm font-bold text-white"
-                                                        x-text="slot.label"></p>
-                                                </div>
 
-
-                                            </button>
-                                        </template>
 
                                     </div>
                                 </template>
                             </div>
-
-
-                            {{-- =============================================================
-                                 ADJUST SERVICE TIME MODAL
-                            ============================================================= --}}
-                            <div x-show="showAdjustServiceModal" x-cloak x-transition.opacity
-                                class="fixed inset-0 z-50 flex items-center justify-center p-4"
-                                @keydown.escape.window="showAdjustServiceModal = false">
-                                {{-- BACKDROP --}}
-                                <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"
-                                    @click="showAdjustServiceModal = false"></div>
-
-                                {{-- MODAL --}}
-                                <div x-show="showAdjustServiceModal" x-transition @click.stop
-                                    class="relative w-full max-w-lg max-h-[90vh] overflow-hidden rounded-3xl bg-white shadow-2xl">
-
-                                    {{-- HEADER --}}
-                                    <div
-                                        class="flex items-start justify-between gap-4 border-b border-gray-100 p-5 sm:p-6">
-
-                                        <div>
-                                            <h3 class="text-lg sm:text-xl font-bold text-gray-900">
-                                                Adjust Service Time
-                                            </h3>
-
-                                            <p class="text-sm text-gray-500 mt-1">
-                                                The selected service is longer than the available time.
-                                            </p>
-                                        </div>
-
-                                        <button type="button" @click="showAdjustServiceModal = false"
-                                            class="shrink-0 rounded-full p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition"
-                                            aria-label="Close">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor"
-                                                viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
-                                        </button>
-
-                                    </div>
-
-
-                                    {{-- CONTENT --}}
-                                    <div class="max-h-[65vh] overflow-y-auto">
-
-                                        {{-- TIME INFORMATION --}}
-                                        <div class="p-5 sm:p-6">
-
-                                            <div class="grid grid-cols-2 gap-3">
-
-                                                <div class="rounded-2xl border border-amber-100 bg-amber-50 p-4">
-                                                    <p class="text-xs text-gray-500">
-                                                        Available time
-                                                    </p>
-
-                                                    <p class="mt-1 text-lg font-bold text-gray-800">
-                                                        <span x-text="selectedAdjustSlot?.available_minutes ?? 0"></span>
-                                                        <span class="text-sm font-medium text-gray-500">
-                                                            min
-                                                        </span>
-                                                    </p>
-                                                </div>
-
-                                                <div class="rounded-2xl border border-amber-100 bg-amber-50 p-4">
-                                                    <p class="text-xs text-gray-500">
-                                                        Required time
-                                                    </p>
-
-                                                    <p class="mt-1 text-lg font-bold text-gray-800">
-                                                        <span x-text="selectedAdjustSlot?.required_minutes ?? 0"></span>
-                                                        <span class="text-sm font-medium text-gray-500">
-                                                            min
-                                                        </span>
-                                                    </p>
-                                                </div>
-
-                                            </div>
-
-                                        </div>
-
-
-                                        {{-- RECOMMENDATIONS --}}
-                                        <template
-                                            x-if="
-                                                selectedAdjustSlot &&
-                                                selectedAdjustSlot.recommendations &&
-                                                selectedAdjustSlot.recommendations.length
-                                            ">
-                                            <div class="border-t border-amber-200 bg-amber-50/50 p-5 sm:p-6">
-
-                                                <div class="mb-4">
-                                                    <h4 class="text-sm font-bold text-amber-900">
-                                                        Try a shorter service
-                                                    </h4>
-
-                                                    <p class="text-xs text-amber-700 mt-1">
-                                                        Choose a service that fits within the available time.
-                                                    </p>
-                                                </div>
-
-
-                                                <div class="space-y-3">
-
-                                                    <template x-for="recommendation in selectedAdjustSlot.recommendations"
-                                                        :key="recommendation.id">
-                                                        <button type="button"
-                                                            @click="
-                                                                selectRecommendedService(
-                                                                    recommendation.id,
-                                                                    selectedAdjustSlot.start
-                                                                );
-                            
-                                                                showAdjustServiceModal = false;
-                                                            "
-                                                            class="w-full text-left rounded-2xl border border-amber-200 bg-white p-4 transition hover:border-[#849753] hover:ring-2 hover:ring-[#849753]/10">
-
-                                                            <div class="flex items-start justify-between gap-4">
-
-                                                                <div class="min-w-0">
-
-                                                                    <p class="font-semibold text-gray-800"
-                                                                        x-text="recommendation.name"></p>
-
-                                                                    <p class="text-xs text-gray-500 mt-1">
-
-                                                                        <span
-                                                                            x-text="recommendation.duration_minutes"></span>
-
-                                                                        min service
-
-                                                                        +
-
-                                                                        <span
-                                                                            x-text="selectedAddOn?.duration_minutes || 0"></span>
-
-                                                                        min add-on
-
-                                                                        =
-
-                                                                        <span class="font-semibold"
-                                                                            x-text="recommendation.total_duration"></span>
-
-                                                                        min total
-
-                                                                    </p>
-
-                                                                </div>
-
-
-                                                                <div class="text-right shrink-0">
-
-                                                                    <p class="font-bold text-[#849753]">
-                                                                        ₱<span
-                                                                            x-text="formatMoney(recommendation.total_price)"></span>
-                                                                    </p>
-
-                                                                    <p class="text-xs text-[#849753] font-semibold mt-1">
-                                                                        Choose
-                                                                    </p>
-
-                                                                </div>
-
-                                                            </div>
-
-                                                        </button>
-                                                    </template>
-
-                                                </div>
-
-                                            </div>
-                                        </template>
-
-
-                                        {{-- NO RECOMMENDATION --}}
-                                        <template
-                                            x-if="
-                                                selectedAdjustSlot &&
-                                                (
-                                                    !selectedAdjustSlot.recommendations ||
-                                                    !selectedAdjustSlot.recommendations.length
-                                                )
-                                            ">
-                                            <div class="border-t border-amber-200 p-5 sm:p-6">
-
-                                                <div class="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">
-                                                    <p class="font-semibold">
-                                                        No shorter service is available.
-                                                    </p>
-
-                                                    <p class="mt-1 text-xs">
-                                                        Please choose another schedule or select a different service.
-                                                    </p>
-                                                </div>
-
-                                            </div>
-                                        </template>
-
-                                    </div>
-
-
-                                    {{-- FOOTER --}}
-                                    <div class="border-t border-gray-100 bg-gray-50 p-4 sm:p-5">
-
-                                        <button type="button" @click="showAdjustServiceModal = false"
-                                            class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-100">
-                                            Cancel
-                                        </button>
-
-                                    </div>
-
-                                </div>
-                            </div>
-
-
-
 
                             {{-- NO SLOTS --}}
 
@@ -1177,12 +936,12 @@
                                             viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M9 12l2 2 4-4m5.618-4.016A11.955
-                                                                                                                                                        11.955 0 0112 2.944a11.955
-                                                                                                                                                        11.955 0 01-8.618 3.04A12.02
-                                                                                                                                                        12.02 0 003 9c0 5.591 3.824
-                                                                                                                                                        10.29 9 11.622 5.176-1.332
-                                                                                                                                                        9-6.03 9-11.622 0-1.042-.133
-                                                                                                                                                        -2.052-.382-3.016z" />
+                                                                                                                                                                                11.955 0 0112 2.944a11.955
+                                                                                                                                                                                11.955 0 01-8.618 3.04A12.02
+                                                                                                                                                                                12.02 0 003 9c0 5.591 3.824
+                                                                                                                                                                                10.29 9 11.622 5.176-1.332
+                                                                                                                                                                                9-6.03 9-11.622 0-1.042-.133
+                                                                                                                                                                                -2.052-.382-3.016z" />
                                         </svg>
 
                                         <div>
@@ -1680,8 +1439,6 @@
 
                 therapistRequestId: 0,
 
-                showAdjustServiceModal: false,
-                selectedAdjustSlot: null,
 
                 /*
                 |--------------------------------------------------------------------------
@@ -1786,8 +1543,7 @@
                         this.availableSlots = [];
                         this.availabilityError = '';
 
-                        this.showAdjustServiceModal = false;
-                        this.selectedAdjustSlot = null;
+
 
                         await this.loadTherapists();
                     });
@@ -2352,27 +2108,6 @@
 
                     this.appointment_time =
                         slot.start;
-                },
-
-                /*
-                |--------------------------------------------------------------------------
-                | Select Recommended Shorter Service
-                |--------------------------------------------------------------------------
-                */
-
-                async selectRecommendedService(
-                    serviceId,
-                    slotStart
-                ) {
-
-                    this.service_id =
-                        serviceId;
-
-                    await this.$nextTick();
-
-                    await this.loadSlots(
-                        slotStart
-                    );
                 },
 
                 /*

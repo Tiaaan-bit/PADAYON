@@ -403,66 +403,6 @@ class UserAppointmentController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Recommended Shorter Services
-    |--------------------------------------------------------------------------
-    */
-
-    private function getRecommendedServices(int $availableMinutes, ?AddOns $selectedAddOn, int $currentServiceId): array
-    {
-        $addOnDuration = $selectedAddOn ? (int) $selectedAddOn->duration_minutes : 0;
-
-        $addOnPrice = $selectedAddOn ? (float) $selectedAddOn->price : 0;
-
-        $currentService = Services::query()->where('status', 'active')->find($currentServiceId);
-
-        if (!$currentService) {
-            return [];
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Available minutes for the service itself
-        |--------------------------------------------------------------------------
-        */
-        $availableServiceMinutes = $availableMinutes - $addOnDuration;
-
-        if ($availableServiceMinutes <= 0) {
-            return [];
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Same service name, shorter duration
-        |--------------------------------------------------------------------------
-        */
-        return Services::query()
-            ->where('status', 'active')
-            ->where('name', $currentService->name)
-            ->where('duration_minutes', '<', $currentService->duration_minutes)
-            ->where('duration_minutes', '<=', $availableServiceMinutes)
-            ->orderByDesc('duration_minutes')
-            ->get()
-            ->map(function ($service) use ($addOnDuration, $addOnPrice) {
-                return [
-                    'id' => $service->id,
-                    'name' => $service->name,
-                    'description' => $service->description,
-
-                    'price' => (float) $service->price,
-
-                    'duration_minutes' => (int) $service->duration_minutes,
-
-                    'total_duration' => (int) $service->duration_minutes + $addOnDuration,
-
-                    'total_price' => (float) $service->price + $addOnPrice,
-                ];
-            })
-            ->values()
-            ->all();
-    }
-
-    /*
-    |--------------------------------------------------------------------------
     | Validate Requested Start Time
     |--------------------------------------------------------------------------
     */
@@ -829,60 +769,73 @@ class UserAppointmentController extends Controller
                 }
 
                 /*
-                |--------------------------------------------------------------------------
-                | Find Next Booking
-                |--------------------------------------------------------------------------
-                */
+|--------------------------------------------------------------------------
+| Find Next Booking
+|--------------------------------------------------------------------------
+*/
 
                 $nextBookingStart = $this->getNextBookingStart($slotStart, $appointments->all(), $closing);
 
                 /*
-                |--------------------------------------------------------------------------
-                | Continuous Free Period
-                |--------------------------------------------------------------------------
-                */
+|--------------------------------------------------------------------------
+| Continuous Free Period
+|--------------------------------------------------------------------------
+*/
 
                 $availableMinutes = $slotStart->diffInMinutes($nextBookingStart);
 
                 /*
-                |--------------------------------------------------------------------------
-                | Full Service Fits
-                |--------------------------------------------------------------------------
-                */
+|--------------------------------------------------------------------------
+| Full Service + Add-on Must Fit
+|--------------------------------------------------------------------------
+|
+| If the complete duration cannot fit, do not add this slot.
+|
+*/
 
-                if ($availableMinutes >= $requiredMinutes) {
-                    $slotEnd = $slotStart->copy()->addMinutes($requiredMinutes);
-
-                    /*
-                    |--------------------------------------------------------------------------
-                    | Extra safety check
-                    |--------------------------------------------------------------------------
-                    */
-
-                    if ($slotEnd->lte($closing)) {
-                        $slots[] = [
-                            'start' => $slotStart->format('H:i'),
-
-                            'end' => $slotEnd->format('H:i'),
-
-                            'label' => $slotStart->format('g:i A') . ' - ' . $slotEnd->format('g:i A'),
-
-                            'date_label' => $dateLabel,
-
-                            'status' => 'available',
-
-                            'available_minutes' => $availableMinutes,
-
-                            'required_minutes' => $requiredMinutes,
-
-                            'message' => null,
-
-                            'recommendations' => [],
-                        ];
-
-                        continue;
-                    }
+                if ($availableMinutes < $requiredMinutes) {
+                    continue;
                 }
+
+                $slotEnd = $slotStart->copy()->addMinutes($requiredMinutes);
+
+                /*
+|--------------------------------------------------------------------------
+| Never exceed operating window
+|--------------------------------------------------------------------------
+*/
+
+                if ($slotEnd->gt($closing)) {
+                    continue;
+                }
+
+                /*
+|--------------------------------------------------------------------------
+| Available Slot
+|--------------------------------------------------------------------------
+*/
+
+                $slots[] = [
+                    'start' => $slotStart->format('H:i'),
+
+                    'end' => $slotEnd->format('H:i'),
+
+                    'label' => $slotStart->format('g:i A') . ' - ' . $slotEnd->format('g:i A'),
+
+                    'date_label' => $dateLabel,
+
+                    'status' => 'available',
+
+                    'available_minutes' => $availableMinutes,
+
+                    'required_minutes' => $requiredMinutes,
+
+                    'message' => null,
+
+                    'recommendations' => [],
+                ];
+
+                continue;
 
                 /*
                 |--------------------------------------------------------------------------
@@ -890,44 +843,14 @@ class UserAppointmentController extends Controller
                 |--------------------------------------------------------------------------
                 */
 
-                if ($availableMinutes > 0) {
-                    $recommendations = $this->getRecommendedServices($availableMinutes, $addOn, (int) $service->id);
-
-                    $freeEnd = $slotStart->copy()->addMinutes($availableMinutes);
-
-                    /*
-                    |--------------------------------------------------------------------------
-                    | Never exceed operating window
-                    |--------------------------------------------------------------------------
-                    */
-
-                    if ($freeEnd->gt($closing)) {
-                        $freeEnd = $closing->copy();
-                    }
-
-                    $actualAvailableMinutes = $slotStart->diffInMinutes($freeEnd);
-
+                if ($availableMinutes >= $requiredMinutes && $slotEnd->lte($closing)) {
                     $slots[] = [
                         'start' => $slotStart->format('H:i'),
-
-                        'end' => $freeEnd->format('H:i'),
-
-                        'label' => $slotStart->format('g:i A') . ' - ' . $freeEnd->format('g:i A'),
-
+                        'end' => $slotEnd->format('H:i'),
+                        'label' => $slotStart->format('g:i A') . ' - ' . $slotEnd->format('g:i A'),
                         'date_label' => $dateLabel,
-
-                        'status' => 'adjust_service',
-
-                        'available_minutes' => $actualAvailableMinutes,
-
-                        'required_minutes' => $requiredMinutes,
-
-                        'message' => sprintf('This time is available for %d minutes, but your selected services require %d minutes.', $actualAvailableMinutes, $requiredMinutes),
-
-                        'recommendations' => $recommendations,
+                        'status' => 'available',
                     ];
-
-                    continue;
                 }
 
                 /*
