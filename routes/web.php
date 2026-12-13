@@ -35,6 +35,7 @@ use App\Http\Controllers\Staff\StaffQuickBookController;
 use App\Http\Controllers\Staff\StaffTherapistController;
 use App\Http\Controllers\Staff\StaffTransactionsController;
 use App\Http\Controllers\Therapist\TherapistAiController;
+use App\Http\Controllers\Therapist\TherapistAppointmentController;
 use App\Http\Controllers\User\CustomerAiController;
 use App\Http\Controllers\User\MyAppointmentController;
 use App\Http\Controllers\User\NotificationController;
@@ -245,6 +246,7 @@ Route::middleware('auth.admin')->prefix('admin')->name('admin.')->group(function
 Route::middleware('auth.therapist')->prefix('therapist')->name('therapist.')->group(function () {
     Route::get('/ai-assistant', [TherapistAiController::class, 'index'])->name('ai.index');
     Route::post('/ai-assistant/chat', [TherapistAiController::class, 'chat'])->middleware('throttle:20,1')->name('ai.chat');
+    Route::get('/appointments', [TherapistAppointmentController::class, 'index'])->name('appointments.index');
 });
 
 Route::middleware(['auth.staff'])->prefix('staff')->name('staff.')->group(function () {

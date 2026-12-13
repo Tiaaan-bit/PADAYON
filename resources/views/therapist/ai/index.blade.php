@@ -29,7 +29,7 @@
             margin: 0;
             min-height: 100vh;
             font-family: Arial, sans-serif;
-            background: #F8F6F2;
+            background: #D6BB9E;
             color: #2F2420;
         }
 
@@ -186,6 +186,26 @@
             background: #573C2B;
         }
 
+        .settings-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 13px 16px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            color: white;
+            background: #6F4E37;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: bold;
+            transition: background .2s;
+        }
+
+        .settings-link:hover {
+            background: #573C2B;
+        }
+
         /* Keyboard-only helper; screen readers can still announce it. */
         .sr-only {
             position: absolute;
@@ -221,13 +241,16 @@
 
             <div class="settings-dropdown">
 
+                <a href="{{ route('therapist.appointments.index') }}" class="settings-link">
+                    See All Appointments
+                </a>
+
                 <form action="{{ route('logout') }}" method="POST" id="logoutForm">
                     @csrf
 
                     <button type="submit" class="settings-logout">
                         Log Out
                     </button>
-
                 </form>
 
             </div>
