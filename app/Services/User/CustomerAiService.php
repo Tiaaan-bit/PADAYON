@@ -293,6 +293,7 @@ class CustomerAiService
 
         Recommended Massage Service
         Service: [Actual service name]
+        Service Description: [Actual service description name]
         Reason: [Brief explanation]
         Duration: [Actual duration, if available]
         Price: [Actual price, if available]

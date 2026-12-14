@@ -3,89 +3,200 @@
 @section('title', 'Padayon Massage Center - Aira AI Assistant')
 
 @section('content')
-    <div class="flex min-h-[calc(100vh-4rem)] items-center justify-center px-3 py-4 sm:px-6 sm:py-6">
-        <section class="w-full max-w-4xl overflow-hidden rounded-2xl border border-[#e8e0d5] bg-white shadow-sm">
 
-            {{-- CONVERSATION CONTROLS --}}
-            <div
-                class="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee5d9] bg-[#F8F6F2] px-4 py-3 sm:px-5">
-                <div>
-                    <h2 class="text-sm font-semibold text-[#6F4E37]">Aira Conversation</h2>
-                    <p class="text-xs text-gray-500">Your conversations are saved automatically.</p>
+
+
+    <div class="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-[#D6BB9E] px-3 py-6 sm:px-6 lg:px-10">
+
+        {{-- BACKGROUND DECORATION --}}
+        <div
+            class="pointer-events-none absolute left-1/4 top-1/2 h-96 w-96 -translate-y-1/2 rounded-full bg-[#849753]/10 blur-3xl">
+        </div>
+
+        <section
+            class="relative mx-auto flex min-h-[calc(100vh-7rem)] w-full max-w-7xl flex-col items-center justify-center gap-6 lg:flex-row lg:gap-10">
+
+            {{-- LEFT SIDE: AIRA --}}
+            <div class="flex w-full flex-col items-center justify-center text-center lg:w-[45%]">
+
+                {{-- AIRA CHARACTER & INTRODUCTION --}}
+                <div class="flex w-full -translate-y-6 flex-col items-center justify-center">
+
+                    {{-- AIRA CHARACTER --}}
+                    <div
+                        class="flex h-64 w-64 items-center justify-center sm:h-80 sm:w-80 md:h-96 md:w-96 lg:h-108 lg:w-full">
+                        <img id="aira-character" src="{{ asset('images/aira/idel1.gif') }}"
+                            data-idle="{{ asset('images/aira/idel1.gif') }}"
+                            data-typing="{{ asset('images/aira/looking.gif') }}"
+                            data-listening="{{ asset('images/aira/listening1.gif') }}"
+                            data-talking="{{ asset('images/aira/talking1.gif') }}" alt="Aira, your Padayon AI assistant"
+                            class="h-full w-full object-contain drop-shadow-sm">
+                    </div>
+
+                    {{-- AIRA INTRODUCTION --}}
+                    <div
+                        class="mb-3 inline-flex items-center gap-2 rounded-full border border-[#849753]/20 bg-white/80 px-3 py-1 shadow-sm">
+                        <span class="h-2 w-2 rounded-full bg-[#849753]"></span>
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#718442]">
+                            Your AI Assistant
+                        </span>
+                    </div>
+
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <button id="aira-new-conversation" type="button"
-                        class="rounded-lg bg-[#849753] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#718442] disabled:cursor-not-allowed disabled:opacity-50">
-                        + New Conversation
-                    </button>
+            </div>
 
-                    <button id="aira-clear-conversation" type="button"
-                        class="rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">
-                        Clear Chat
-                    </button>
+            {{-- RIGHT SIDE: CHAT PANEL --}}
+            <div class="w-full lg:w-[55%]">
+
+                <div
+                    class="overflow-hidden rounded-2xl border border-[#e8e0d5] bg-white shadow-[0_8px_30px_rgba(111,78,55,0.07)]">
+
+                    {{-- CHAT HEADER --}}
+                    <div
+                        class="flex items-center justify-between gap-3 border-b border-[#eee5d9] bg-white px-4 py-4 sm:px-5">
+
+                        <div class="flex min-w-0 items-center gap-3">
+                            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#849753]/10">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-[#849753]" fill="none"
+                                    viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M8 10h8M8 14h5m-9 6 1.8-3.6A8 8 0 1 1 20 15.5" />
+                                </svg>
+                            </div>
+
+                            <div class="min-w-0">
+                                <h2 class="text-sm font-bold text-[#6F4E37]">
+                                    Chat with Aira
+                                </h2>
+                            </div>
+                        </div>
+
+                        {{-- CONVERSATION CONTROLS --}}
+                        <div class="flex shrink-0 items-center gap-2">
+
+                            <button id="aira-new-conversation" type="button" title="Start a new conversation"
+                                class="inline-flex items-center gap-1.5 rounded-lg bg-[#849753]/10 px-3 py-2 text-xs font-semibold text-[#718442] transition hover:bg-[#849753]/20 disabled:opacity-50">
+
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                                </svg>
+
+                                <span class="hidden sm:inline">New</span>
+                            </button>
+
+                            <button id="aira-clear-conversation" type="button" title="Clear conversation"
+                                class="inline-flex items-center gap-1.5 rounded-lg border border-red-100 bg-white px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50 disabled:opacity-50">
+
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v7m4-7v7" />
+                                </svg>
+
+                                <span class="hidden sm:inline">Clear</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- MESSAGES --}}
+                    <div id="aira-messages" role="log" aria-live="polite" aria-label="Conversation with Aira"
+                        class="h-72 min-h-0 space-y-3 overflow-y-auto overscroll-contain bg-[#FDFCFB] p-4 sm:h-96 sm:p-5">
+
+                        {{-- BOOK NOW BUTTON WILL APPEAR AFTER AIRA'S RECOMMENDATION --}}
+
+                    </div>
+
+
+
+                    {{-- SUGGESTED MESSAGES --}}
+                    <div id="aira-suggestions" class="border-t border-[#eee5d9] bg-[#FDFCFB] px-4 py-3">
+                        <div class="flex flex-wrap gap-2">
+                            @foreach (['I have back pain. What massage do you recommend?', 'My shoulders feel tight and tense.', 'What massage services do you offer?', 'Help me choose a suitable massage.'] as $suggestion)
+                                <button type="button"
+                                    class="aira-suggestion rounded-full border border-[#849753]/30 bg-white px-3 py-2 text-xs font-medium text-[#718442] transition hover:border-[#849753] hover:bg-[#849753]/10 focus:outline-none focus:ring-2 focus:ring-[#849753]/30 disabled:cursor-not-allowed disabled:opacity-50"
+                                    data-message="{{ $suggestion }}">
+                                    {{ $suggestion }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- ACCESSIBILITY STATUS --}}
+                    <p id="aira-character-status" class="sr-only" role="status" aria-live="polite">
+                        Ready to help you
+                    </p>
+
+                    <p id="aira-voice-instructions" class="mt-3 min-h-5 px-2 text-center text-xs text-gray-500"
+                        role="status" aria-live="polite">
+                    </p>
+
+
+                    {{-- MESSAGE INPUT --}}
+                    <div class="border-t border-[#eee5d9] bg-white p-3 sm:p-4">
+
+
+                        <form id="aira-form" class="flex items-end gap-2">
+
+                            <label for="aira-input" class="sr-only">
+                                Message Aira
+                            </label>
+
+                            <textarea id="aira-input" rows="1" maxlength="2000" placeholder="Ask Aira about your massage needs..."
+                                class="max-h-32 min-h-12 min-w-0 flex-1 resize-none overflow-y-auto rounded-xl border border-[#e8e0d5] bg-[#FDFCFB] px-3 py-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#849753] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#849753]/15 sm:px-4"></textarea>
+
+                            {{-- MICROPHONE --}}
+                            <button id="aira-mic" type="button" aria-label="Speak your message" title="Speak your message"
+                                class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#849753] text-white transition hover:bg-[#718442] focus:outline-none focus:ring-2 focus:ring-[#849753] focus:ring-offset-2 disabled:opacity-50">
+
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor" stroke-width="1.8">
+                                    <rect x="9" y="2" width="6" height="13" rx="3" />
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8" />
+                                </svg>
+                            </button>
+
+                            {{-- VOICE REPLIES --}}
+                            <button id="aira-voice-toggle" type="button" aria-label="Enable voice replies"
+                                aria-pressed="false" title="Toggle voice replies"
+                                class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#849753] text-white transition hover:bg-[#718442] focus:outline-none focus:ring-2 focus:ring-[#849753] focus:ring-offset-2">
+
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                    viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" />
+                                </svg>
+                            </button>
+
+                            {{-- SEND --}}
+                            <button id="aira-send" type="submit"
+                                class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#6F4E37] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#59402e] focus:outline-none focus:ring-2 focus:ring-[#6F4E37] focus:ring-offset-2 disabled:opacity-50 sm:px-4">
+
+                                <span class="hidden sm:inline">Send</span>
+
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                    viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />
+                                </svg>
+                            </button>
+
+                        </form>
+
+
+                    </div>
                 </div>
+
+
             </div>
 
-            {{-- AIRA CHARACTER --}}
-            <div class="bg-white px-4 py-2 text-center">
-                <div class="mx-auto flex h-32 w-32 items-center justify-center sm:h-40 sm:w-40">
-                    <img id="aira-character" src="{{ asset('images/aira/idel1.gif') }}"
-                        data-idle="{{ asset('images/aira/idel1.gif') }}" data-typing="{{ asset('images/aira/idel1.gif') }}"
-                        data-listening="{{ asset('images/aira/listening1.gif') }}"
-                        data-talking="{{ asset('images/aira/talking1.gif') }}" alt="Aira, your Padayon AI assistant"
-                        class="h-full w-full object-contain">
-                </div>
-            </div>
-
-            <p id="aira-character-status" class="sr-only" role="status" aria-live="polite">Ready to help you</p>
-
-            <p id="aira-voice-instructions" class="px-4 pb-2 text-center text-sm text-gray-600" role="status"
-                aria-live="polite"></p>
-
-            {{-- CONVERSATION --}}
-            <div id="aira-messages" role="log" aria-live="polite" aria-label="Conversation with Aira"
-                class="h-72 min-h-0 max-h-72 space-y-4 overflow-y-auto overscroll-contain bg-white p-4 sm:h-80 sm:max-h-80 sm:p-6">
-            </div>
-
-            {{-- CHAT INPUT --}}
-            <div class="border-t border-[#eee5d9] bg-white p-4 sm:px-5 sm:pb-5">
-                <form id="aira-form" class="flex items-end gap-2">
-                    <label for="aira-input" class="sr-only">Message Aira</label>
-
-                    <textarea id="aira-input" rows="1" maxlength="2000" placeholder="Type your message..."
-                        class="min-h-12 max-h-32 flex-1 resize-none overflow-y-auto rounded-xl border border-gray-300 px-4 py-3 text-sm focus:border-[#849753] focus:outline-none focus:ring-2 focus:ring-[#849753]/20"></textarea>
-
-                    {{-- OPTIONAL MICROPHONE INPUT --}}
-                    <button id="aira-mic" type="button" aria-label="Speak your message" title="Speak your message"
-                        class="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl bg-[#849753] px-3 py-3 text-white transition hover:bg-[#718442] focus:outline-none focus:ring-2 focus:ring-[#849753] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor" stroke-width="1.8">
-                            <rect x="9" y="2" width="6" height="13" rx="3" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8" />
-                        </svg>
-                    </button>
-
-                    {{-- OPTIONAL VOICE REPLIES --}}
-                    <button id="aira-voice-toggle" type="button" aria-label="Enable voice replies" aria-pressed="false"
-                        title="Toggle voice replies"
-                        class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#849753] p-3 text-white transition hover:bg-[#718442] focus:outline-none focus:ring-2 focus:ring-[#849753] focus:ring-offset-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor" stroke-width="1.8">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" />
-                        </svg>
-                    </button>
-
-                    {{-- SEND MESSAGE --}}
-                    <button id="aira-send" type="submit"
-                        class="min-h-12 shrink-0 rounded-xl bg-[#6F4E37] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#59402e] focus:outline-none focus:ring-2 focus:ring-[#6F4E37] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                        Send
-                    </button>
-                </form>
-            </div>
         </section>
     </div>
+
+
+
 
     <script>
         (() => {
@@ -106,6 +217,7 @@
                 const voiceInstructions = document.getElementById('aira-voice-instructions');
                 const character = document.getElementById('aira-character');
                 const characterStatus = document.getElementById('aira-character-status');
+                const suggestionsContainer = document.getElementById('aira-suggestions');
 
                 if (
                     !form || !input || !sendButton || !micButton ||
@@ -129,6 +241,21 @@
                 let recognition = null;
                 let pendingTranscript = '';
                 let voiceRepliesEnabled = false;
+
+                // Handle optional suggestion messages.
+                suggestionsContainer?.addEventListener('click', event => {
+                    const button = event.target.closest('.aira-suggestion');
+
+                    if (!button || busy || recording) {
+                        return;
+                    }
+
+                    const message = button.dataset.message?.trim();
+
+                    if (message) {
+                        sendMessage(message);
+                    }
+                });
 
                 const savedMessages = @json($messages ?? []);
 
@@ -174,6 +301,51 @@
                     bubble.textContent = text;
                     row.appendChild(bubble);
                     messages.appendChild(row);
+                    messages.scrollTop = messages.scrollHeight;
+                }
+
+
+                function addBookNowButton() {
+                    // Prevent duplicate buttons.
+                    if (messages.querySelector('.aira-book-now')) {
+                        return;
+                    }
+
+                    const container = document.createElement('div');
+
+                    container.className = 'flex justify-center aira-book-now';
+
+                    const button = document.createElement('a');
+
+                    button.href = @json(route('user.appointment'));
+
+                    button.className = `
+        inline-flex items-center justify-center gap-2
+        rounded-xl bg-[#6F4E37] px-5 py-3
+        text-sm font-semibold text-white
+        shadow-sm transition hover:bg-[#59402e]
+        focus:outline-none focus:ring-2
+        focus:ring-[#6F4E37] focus:ring-offset-2
+    `;
+
+                    button.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2">
+            <path stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z"/>
+        </svg>
+
+        Book Now
+    `;
+
+                    container.appendChild(button);
+                    messages.appendChild(container);
+
                     messages.scrollTop = messages.scrollHeight;
                 }
 
@@ -315,6 +487,9 @@
 
                         // Remove all currently displayed messages.
                         messages.replaceChildren();
+                        if (suggestionsContainer) {
+                            suggestionsContainer.classList.remove('hidden');
+                        }
 
                         // Display the greeting in the empty conversation.
                         showGreeting();
@@ -334,6 +509,10 @@
                         setState('idle');
                     } finally {
                         busy = false;
+
+                        suggestionsContainer?.querySelectorAll('.aira-suggestion').forEach(button => {
+                            button.disabled = false;
+                        });
 
                         newConversationButton.disabled = false;
                         clearConversationButton.disabled = false;
@@ -398,6 +577,9 @@
                     }
 
                     busy = true;
+                    suggestionsContainer?.querySelectorAll('.aira-suggestion').forEach(button => {
+                        button.disabled = true;
+                    });
                     sendButton.disabled = true;
                     input.disabled = true;
                     micButton.disabled = true;
@@ -408,6 +590,10 @@
                     stopAudio();
 
                     addMessage('user', text);
+
+                    if (suggestionsContainer) {
+                        suggestionsContainer.classList.add('hidden');
+                    }
 
                     input.value = '';
                     input.style.height = 'auto';
@@ -454,6 +640,16 @@
 
                         addMessage('assistant', data.reply);
 
+                        // Show Book Now only after a complete recommendation.
+                        const hasServiceRecommendation =
+                            /Recommended Massage Service/i.test(data.reply);
+
+                        const hasTherapistRecommendation =
+                            /Recommended Therapist/i.test(data.reply);
+
+                        if (hasServiceRecommendation && hasTherapistRecommendation) {
+                            addBookNowButton();
+                        }
                         if (voiceRepliesEnabled) {
                             speak(data.reply);
 
