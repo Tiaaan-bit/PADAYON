@@ -202,26 +202,23 @@ class AdminQuickBookController extends Controller
                     continue;
                 }
 
+
                 $availableMinutes = (int) $slotStart->diffInMinutes($gapEnd);
-                $canFitFullDuration = $availableMinutes >= $requiredMinutes;
 
-                // Only offer adjustment when at least one 30-minute interval
-                // is available, but the complete service will not fit.
-                $adjustedMinutes = min($requiredMinutes, intdiv($availableMinutes, $this->slotInterval) * $this->slotInterval);
-
-                if ($adjustedMinutes >= $this->slotInterval) {
-                    $slotEnd = $canFitFullDuration ? $slotStart->copy()->addMinutes($requiredMinutes) : $slotStart->copy()->addMinutes($adjustedMinutes);
+                // Only display slots that can accommodate the FULL duration
+                // of the selected service + add-on.
+                if ($availableMinutes >= $requiredMinutes) {
+                    $slotEnd = $slotStart->copy()->addMinutes($requiredMinutes);
 
                     $slots[] = [
                         'time' => $slotStart->format('H:i'),
                         'start' => $slotStart->format('Y-m-d H:i:s'),
                         'end' => $slotEnd->format('Y-m-d H:i:s'),
                         'label' => $this->formatTimeRange($slotStart, $slotEnd),
-                        'status' => $canFitFullDuration ? 'available' : 'adjust_duration',
-                        'available_minutes' => $availableMinutes,
-                        'adjusted_minutes' => $adjustedMinutes,
+                        'status' => 'available',
                     ];
                 }
+
 
                 $cursor->addMinutes($this->slotInterval);
             }

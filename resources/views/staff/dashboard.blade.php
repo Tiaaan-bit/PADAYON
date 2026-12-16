@@ -240,7 +240,7 @@
                                     <tr>
 
                                         @if ($appointmentPeriod === 'week')
-                                            <th class="whitespace-nowrap px-5 py-4">
+                                            <th class="whitespace-nowrap px-5 py-4 border-b-2 border-[#849753]">
                                                 Date
                                             </th>
                                         @endif
@@ -278,7 +278,7 @@
 
                                             {{-- APPOINTMENT DATE (WEEKLY VIEW ONLY) --}}
                                             @if ($appointmentPeriod === 'week')
-                                                <td class="whitespace-nowrap px-5 py-4">
+                                                <td class="whitespace-nowrap px-5 py-4 border-b-2 border-[#849753]">
 
                                                     <p class="font-semibold text-gray-800">
                                                         {{ \Carbon\Carbon::parse($appointment->appointment_date)->format('M d, Y') }}
