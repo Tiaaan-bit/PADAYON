@@ -41,15 +41,23 @@ return [
     ],
 
     'sms' => [
-    'enabled' => env('SMS_ENABLED', false),
-    'provider' => env('SMS_PROVIDER', 'textbee'),
-    'textbee_api_key' => env('TEXTBEE_API_KEY'),
-    'textbee_device_id' => env('TEXTBEE_DEVICE_ID'),
-],
+        'enabled' => env('SMS_ENABLED', false),
+        'provider' => env('SMS_PROVIDER', 'textbee'),
+        'textbee_api_key' => env('TEXTBEE_API_KEY'),
+        'textbee_device_id' => env('TEXTBEE_DEVICE_ID'),
+    ],
 
-'groq' => [
-    'key' => env('GROQ_API_KEY'),
-    'model' => env('GROQ_MODEL', 'llama-3.3-70b-versatile'),
-    'url' => 'https://api.groq.com/openai/v1/chat/completions',
-],
+    'groq' => [
+        'key' => env('GROQ_API_KEY'),
+        'model' => env('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+        'url' => 'https://api.groq.com/openai/v1/chat/completions',
+    ],
+
+
+    'elevenlabs' => [
+        'enabled' => env('ELEVENLABS_ENABLED', false),
+        'key' => env('ELEVENLABS_API_KEY'),
+        'voice_id' => env('ELEVENLABS_VOICE_ID'),
+        'model' => env('ELEVENLABS_MODEL', 'eleven_flash_v2_5'),
+    ],
 ];

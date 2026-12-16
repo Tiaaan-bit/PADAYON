@@ -6,6 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
+    <link rel="icon" type="image/png"
+        href="{{ !empty($websiteSettings?->logo_path)
+            ? asset('storage/' . $websiteSettings->logo_path)
+            : asset('build/assets/images/logo.png') }}">
+
     <title>Padayon AI Assistant</title>
 
     <link rel="manifest" href="{{ asset('manifest.json') }}">
@@ -279,6 +284,10 @@
     <script>
         (() => {
             const chatUrl = @json(route('therapist.ai.chat'));
+
+            const speakUrl = @json(route('therapist.ai.speak'));
+
+            const elevenLabsEnabled = @json((bool) config('services.elevenlabs.enabled'));
             const csrfToken = document.querySelector(
                 'meta[name="csrf-token"]'
             ).content;
@@ -377,17 +386,216 @@
                 );
             }
 
-            // --------------------------------------------------
-            // SPEECH SYNTHESIS
-            // --------------------------------------------------
+
+
+            let currentAudio = null;
+            let currentAudioUrl = null;
+            let audioFinished = null;
 
             function stopSpeaking() {
+                // Stop browser speech.
                 if ('speechSynthesis' in window) {
                     window.speechSynthesis.cancel();
                 }
+
+                // Stop any current ElevenLabs audio.
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio.removeAttribute('src');
+                    currentAudio.load();
+                    currentAudio = null;
+                }
+
+                // Resolve any pending audio playback promise.
+                if (audioFinished) {
+                    audioFinished();
+                    audioFinished = null;
+                }
+
+                // Release the previous audio URL.
+                if (currentAudioUrl) {
+                    URL.revokeObjectURL(currentAudioUrl);
+                    currentAudioUrl = null;
+                }
             }
 
-            function speak(text) {
+            function speakWithBrowser(text) {
+                return new Promise(resolve => {
+                    if (!('speechSynthesis' in window)) {
+                        setStatus(text);
+                        resolve();
+                        return;
+                    }
+
+                    stopSpeaking();
+
+                    if (!preferredVoice) {
+                        selectFemaleVoice();
+                    }
+
+                    const utterance = new SpeechSynthesisUtterance(text);
+
+                    if (preferredVoice) {
+                        utterance.voice = preferredVoice;
+                        utterance.lang = preferredVoice.lang;
+                    } else {
+                        utterance.lang = 'en-PH';
+                    }
+
+                    utterance.rate = 1;
+                    utterance.pitch = 1.1;
+                    utterance.volume = 1;
+
+                    let finished = false;
+
+                    function finish() {
+                        if (finished) return;
+
+                        finished = true;
+                        setButton('TAP TO TALK');
+                        resolve();
+                    }
+
+                    utterance.onstart = () => {
+                        setStatus(text);
+                        setButton('AIRA IS SPEAKING', '🔊');
+                    };
+
+                    utterance.onend = finish;
+                    utterance.onerror = finish;
+
+                    window.speechSynthesis.speak(utterance);
+                });
+            }
+
+            async function speakWithElevenLabs(text) {
+                const response = await fetch(speakUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'audio/mpeg',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        text
+                    })
+                });
+
+                const contentType = response.headers.get('content-type') || '';
+
+                if (!response.ok) {
+                    const errorBody = await response.text();
+
+                    console.error('ElevenLabs server response:', {
+                        status: response.status,
+                        body: errorBody
+                    });
+
+                    throw new Error(
+                        `Voice generation failed (HTTP ${response.status}).`
+                    );
+                }
+
+                if (!contentType.toLowerCase().includes('audio/')) {
+                    const errorBody = await response.text();
+
+                    console.error('Unexpected response from speech endpoint:', errorBody);
+
+                    throw new Error('The server did not return an audio file.');
+                }
+
+                const audioBlob = await response.blob();
+
+                if (!audioBlob.size) {
+                    throw new Error('ElevenLabs returned an empty audio file.');
+                }
+
+                stopSpeaking();
+
+                currentAudioUrl = URL.createObjectURL(audioBlob);
+                currentAudio = new Audio(currentAudioUrl);
+
+                const audio = currentAudio;
+
+                setStatus(text);
+                setButton('AIRA IS SPEAKING', '🔊');
+
+                await new Promise((resolve, reject) => {
+                    let finished = false;
+
+                    function cleanup() {
+                        audio.removeEventListener('ended', finish);
+                        audio.removeEventListener('error', fail);
+                    }
+
+                    function finish() {
+                        if (finished) return;
+
+                        finished = true;
+                        cleanup();
+
+                        if (audioFinished === finish) {
+                            audioFinished = null;
+                        }
+
+                        resolve();
+                    }
+
+                    function fail() {
+                        if (finished) return;
+
+                        finished = true;
+                        cleanup();
+
+                        if (audioFinished === finish) {
+                            audioFinished = null;
+                        }
+
+                        reject(new Error('The browser could not play the ElevenLabs audio.'));
+                    }
+
+                    audioFinished = finish;
+
+                    audio.addEventListener('ended', finish);
+                    audio.addEventListener('error', fail);
+
+                    audio.play().catch(fail);
+                });
+
+                if (currentAudio === audio) {
+                    currentAudio = null;
+                }
+
+                if (currentAudioUrl) {
+                    URL.revokeObjectURL(currentAudioUrl);
+                    currentAudioUrl = null;
+                }
+            }
+
+            async function speak(text, useElevenLabs = false) {
+                if (!text || !text.trim()) return;
+
+                if (useElevenLabs && elevenLabsEnabled) {
+                    try {
+                        await speakWithElevenLabs(text);
+                        return;
+                    } catch (error) {
+                        console.error('ElevenLabs playback error:', error);
+
+                        stopSpeaking();
+
+                        setStatus(
+                            'ElevenLabs voice is unavailable. Using browser voice temporarily.'
+                        );
+                    }
+                }
+
+                await speakWithBrowser(text);
+            }
+
+
+            function speakWithBrowser(text) {
                 return new Promise(resolve => {
                     if (!('speechSynthesis' in window)) {
                         setStatus(text);
@@ -399,7 +607,6 @@
 
                     stopSpeaking();
 
-                    // Refresh the voice selection if voices are available now.
                     if (!preferredVoice) {
                         selectFemaleVoice();
                     }
@@ -423,8 +630,6 @@
                         if (finished) return;
                         finished = true;
 
-                        // Do not let an older utterance reset the
-                        // interface while a newer utterance is speaking.
                         if (currentRequest === speechRequestId) {
                             setButton('TAP TO TALK');
                         }
@@ -445,6 +650,93 @@
                     window.speechSynthesis.speak(utterance);
                 });
             }
+
+            async function speakWithElevenLabs(text) {
+                const response = await fetch(speakUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'audio/mpeg',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({
+                        text: text
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('ElevenLabs voice generation failed.');
+                }
+
+                const audioBlob = await response.blob();
+
+                if (!audioBlob.size) {
+                    throw new Error('ElevenLabs returned empty audio.');
+                }
+
+                stopSpeaking();
+
+                currentAudioUrl = URL.createObjectURL(audioBlob);
+                currentAudio = new Audio(currentAudioUrl);
+
+                setStatus(text);
+                setButton('AIRA IS SPEAKING', '🔊');
+
+                await new Promise((resolve, reject) => {
+                    const audio = currentAudio;
+                    let finished = false;
+
+                    function cleanup() {
+                        audio.removeEventListener('ended', finish);
+                        audio.removeEventListener('error', fail);
+                    }
+
+                    function finish() {
+                        if (finished) return;
+                        finished = true;
+                        cleanup();
+                        resolve();
+                    }
+
+                    function fail() {
+                        if (finished) return;
+                        finished = true;
+                        cleanup();
+                        reject(new Error('Unable to play ElevenLabs audio.'));
+                    }
+
+                    audio.addEventListener('ended', finish);
+                    audio.addEventListener('error', fail);
+
+                    audio.play().catch(fail);
+                });
+
+                if (currentAudioUrl) {
+                    URL.revokeObjectURL(currentAudioUrl);
+                    currentAudioUrl = null;
+                    currentAudio = null;
+                }
+            }
+
+            async function speak(text, useElevenLabs = false) {
+                if (useElevenLabs && elevenLabsEnabled) {
+                    try {
+                        await speakWithElevenLabs(text);
+                        return;
+                    } catch (error) {
+                        console.error('ElevenLabs playback error:', error);
+
+                        stopSpeaking();
+
+                        setStatus(
+                            'Using browser voice because premium voice is temporarily unavailable.'
+                        );
+                    }
+                }
+
+                await speakWithBrowser(text);
+            }
+
 
             // --------------------------------------------------
             // SPEECH RECOGNITION
@@ -655,7 +947,7 @@
 
                     messages = messages.slice(-10);
 
-                    await speak(data.reply.trim());
+                    await speak(data.reply.trim(), true);
 
                     setStatus(
                         'Ready for your next question. Tap the big button to talk again.'

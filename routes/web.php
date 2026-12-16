@@ -247,6 +247,7 @@ Route::middleware('auth.therapist')->prefix('therapist')->name('therapist.')->gr
     Route::get('/ai-assistant', [TherapistAiController::class, 'index'])->name('ai.index');
     Route::post('/ai-assistant/chat', [TherapistAiController::class, 'chat'])->middleware('throttle:20,1')->name('ai.chat');
     Route::get('/appointments', [TherapistAppointmentController::class, 'index'])->name('appointments.index');
+    Route::post('/ai-assistant/speak', [TherapistAiController::class, 'speak'])->middleware('throttle:10,1')->name('ai.speak');
 });
 
 Route::middleware(['auth.staff'])->prefix('staff')->name('staff.')->group(function () {

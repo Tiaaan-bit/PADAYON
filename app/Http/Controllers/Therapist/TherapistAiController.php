@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Throwable;
+use App\Services\Therapist\ElevenLabsService;
 
 class TherapistAiController extends Controller
 {
@@ -95,6 +96,60 @@ class TherapistAiController extends Controller
             return response()->json(
                 [
                     'message' => 'The AI assistant is temporarily unavailable. Please try again.',
+                ],
+                503,
+            );
+        }
+    }
+
+    public function speak(Request $request, ElevenLabsService $elevenLabs)
+    {
+        $therapist = Auth::guard('therapist')->user();
+
+        if (!$therapist instanceof Therapists) {
+            return response()->json(
+                [
+                    'message' => 'Your therapist session has expired. Please sign in again.',
+                ],
+                401,
+            );
+        }
+
+        $validated = $request->validate([
+            'text' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $text = trim($validated['text']);
+
+        if ($text === '') {
+            return response()->json(
+                [
+                    'message' => 'Please provide text to convert into speech.',
+                ],
+                422,
+            );
+        }
+
+        try {
+            $audio = $elevenLabs->generate($text);
+
+            return response($audio, 200, [
+                'Content-Type' => 'audio/mpeg',
+                'Content-Length' => (string) strlen($audio),
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Pragma' => 'no-cache',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        } catch (Throwable $exception) {
+            Log::error('ElevenLabs speech generation failed.', [
+                'therapist_id' => $therapist->getKey(),
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+            ]);
+
+            return response()->json(
+                [
+                    'message' => 'Voice generation failed. Please check the ElevenLabs configuration and try again.',
                 ],
                 503,
             );
