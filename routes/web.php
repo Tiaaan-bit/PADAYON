@@ -217,6 +217,8 @@ Route::middleware('auth.admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/quick-book', [AdminQuickBookController::class, 'index'])->name('quick-book');
     Route::post('/quick-book', [AdminQuickBookController::class, 'store'])->name('quick-book.store');
     Route::get('/quick-book/available-slots', [AdminQuickBookController::class, 'availableSlots'])->name('quick-book.available-slots');
+    Route::get('/quick-book/available-therapists', [AdminQuickBookController::class, 'availableTherapists'])->name('quick-book.available-therapists');
+
 
     Route::get('/calendar', [AdminCalendarController::class, 'index'])->name('calendar');
     Route::get('/calendar/events', [AdminCalendarController::class, 'events'])->name('calendar.events');
@@ -258,6 +260,7 @@ Route::middleware(['auth.staff'])->prefix('staff')->name('staff.')->group(functi
     Route::get('/quick-book', [StaffQuickBookController::class, 'index'])->name('quick-book');
     Route::post('/quick-book', [StaffQuickBookController::class, 'store'])->name('quick-book.store');
     Route::get('/quick-book/available-slots', [StaffQuickBookController::class, 'availableSlots'])->name('quick-book.available-slots');
+    Route::get('/quick-book/available-therapists', [StaffQuickBookController::class, 'availableTherapists'])->name('quick-book.available-therapists');
 
     Route::get('/appointments', [StaffAppointmentsController::class, 'index'])->name('appointments');
     Route::put('/appointments/{appointment}/status', [StaffAppointmentsController::class, 'updateStatus'])->name('appointments.updateStatus');

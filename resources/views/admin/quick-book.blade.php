@@ -4,42 +4,21 @@
     <div x-data="quickBook()" x-init="init()" class="min-h-screen bg-[#D6BB9E] px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl">
 
-            {{-- PAGE HEADER --}}
-            <div class="mb-6">
+            {{-- =========================================================
+            HEADER
+        ========================================================== --}}
+            <div class="mb-8">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
+                    <div>
 
-                <a href="{{ route('admin.appointments') }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                    Manage Appointments
-                </a>
+                        <h1 class="text-2xl font-bold text-[#2F2420] sm:text-3xl">
+                            Quick Book
+                        </h1>
 
-                <a href="{{ route('admin.transactions') }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                    Manage Transactions
-                </a>
+                    </div>
 
-                <a href="{{ route('admin.therapistappointments') }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                    Therapist Appointments
-                </a>
-
-                <a href="{{ route('admin.appointments.archived') }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                    Archived Appointments
-                </a>
-
-                <a href="{{ route('admin.quick-book') }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#849753] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#718343]">
-                    Quick Book
-                </a>
-
-            </div>
-            {{-- PAGE HEADER --}}
-            <div class="mb-6">
-                <h1 class="text-2xl font-bold text-[#2F2420]">
-                    Quick Book
-                </h1>
-
+                </div>
             </div>
 
 
@@ -76,14 +55,14 @@
                                 {{-- Customer Name --}}
                                 <div class="md:col-span-2">
 
-                                    <label for="customer_name" class="mb-2 block text-sm font-semibold text-gray-700">
+                                    <label for="customer_name" class="mb-2 block text-sm font-semibold text-gray-700 ">
                                         Customer Name
                                     </label>
 
                                     <input type="text" id="customer_name" name="customer_name"
                                         value="{{ old('customer_name') }}" required maxlength="255"
                                         placeholder="Enter customer name"
-                                        class="w-full rounded-xl border-2 border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
 
                                     @error('customer_name')
                                         <p class="mt-1 text-xs text-red-500">
@@ -102,7 +81,7 @@
 
                                     <input type="text" id="phone" name="phone" value="{{ old('phone') }}" required
                                         maxlength="20" placeholder="09XXXXXXXXX"
-                                        class="w-full rounded-xl border-2 border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
 
                                     @error('phone')
                                         <p class="mt-1 text-xs text-red-500">
@@ -124,7 +103,7 @@
 
                                     <input type="email" id="email" name="email" value="{{ old('email') }}"
                                         maxlength="255" placeholder="customer@example.com"
-                                        class="w-full rounded-xl border-2 border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
 
                                     @error('email')
                                         <p class="mt-1 text-xs text-red-500">
@@ -162,7 +141,7 @@
 
                                     <select id="service_id" name="service_id" x-model="serviceId" @change="serviceChanged()"
                                         required
-                                        class="w-full rounded-xl border-2 border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
                                         <option value="">
                                             Select a service
                                         </option>
@@ -199,7 +178,7 @@
                                     </label>
 
                                     <select id="level" name="level" required
-                                        class="w-full rounded-xl border-2 border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
                                         <option value="">
                                             Select level
                                         </option>
@@ -233,7 +212,7 @@
                                     </label>
 
                                     <select id="add_on_id" name="add_on_id" x-model="addOnId" @change="addOnChanged()"
-                                        class="w-full rounded-xl border-2 border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
                                         <option value="">
                                             No add-on
                                         </option>
@@ -273,7 +252,7 @@
                                     </label>
 
                                     <select id="has_previous_operations" name="has_previous_operations" required
-                                        class="w-full rounded-xl border-2 border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
                                         <option value="">
                                             Select an option
                                         </option>
@@ -297,6 +276,7 @@
 
                                 </div>
 
+
                                 {{-- Therapist --}}
                                 <div class="md:col-span-2">
 
@@ -305,11 +285,10 @@
                                     </label>
 
                                     <select id="therapist_id" name="therapist_id" x-model="therapistId"
-                                        @change="loadSlots()" required
-                                        class="w-full rounded-xl border-2 border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
-                                        <option value="">
-                                            Select a therapist
-                                        </option>
+                                        @change="therapistChanged()" :disabled="loadingTherapists || !appointmentDate"
+                                        required
+                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20 disabled:cursor-not-allowed disabled:bg-gray-100">
+                                        <option value="">Select a therapist</option>
 
                                         @foreach ($therapists as $therapist)
                                             <option value="{{ $therapist->id }}">
@@ -318,6 +297,15 @@
                                         @endforeach
                                     </select>
 
+                                    <p x-show="loadingTherapists" x-cloak class="mt-2 text-xs text-gray-500">
+                                        Checking assigned and available therapists...
+                                    </p>
+
+                                    <p x-show="!loadingTherapists && therapistsLoaded && availableTherapists.length === 0"
+                                        x-cloak class="mt-2 text-xs text-amber-600">
+                                        No therapists are assigned and available for this date.
+                                    </p>
+
                                     @error('therapist_id')
                                         <p class="mt-1 text-xs text-red-500">
                                             {{ $message }}
@@ -325,6 +313,7 @@
                                     @enderror
 
                                 </div>
+
 
                                 {{-- Body Problem --}}
                                 <div class="md:col-span-2">
@@ -338,7 +327,7 @@
 
                                     <textarea id="body_problem" name="body_problem" rows="4" maxlength="2000"
                                         placeholder="Enter any body problem, pain area, or important notes..."
-                                        class="w-full resize-none rounded-xl border-2 border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">{{ old('body_problem') }}</textarea>
+                                        class="w-full resize-none rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">{{ old('body_problem') }}</textarea>
 
                                     @error('body_problem')
                                         <p class="mt-1 text-xs text-red-500">
@@ -373,9 +362,12 @@
                                 </label>
 
                                 <input type="date" id="appointment_date" name="appointment_date"
-                                    x-model="appointmentDate" @change="loadSlots()"
+                                    x-model="appointmentDate" @change="dateChanged()"
                                     min="{{ now()->timezone('Asia/Manila')->format('Y-m-d') }}" required
-                                    class="w-full rounded-xl border-2 border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+                                    class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
+
+
+
 
                                 @error('appointment_date')
                                     <p class="mt-1 text-xs text-red-500">
@@ -525,7 +517,6 @@
                                                     class="mt-1 block text-[10px] font-medium">
                                                     Booked
                                                 </span>
-
                                             </button>
                                         </template>
 
@@ -567,7 +558,7 @@
                                 <label
                                     class="flex cursor-pointer items-center justify-between rounded-xl border-2 border-[#849753] bg-[#849753]/5 px-4 py-4 transition hover:bg-[#849753]/10">
 
-                                    <div class="flex items-center gap-3">
+                                    <div class="flex items-center gap-3 ">
 
                                         <input type="radio" name="payment_method" value="gcash"
                                             class="h-4 w-4 accent-[#849753]" required>
@@ -848,11 +839,6 @@
 
                 selectedTime: @js(old('appointment_time', '')),
 
-                /*
-                |--------------------------------------------------------------------------
-                | Quick Book is PAID ONLY
-                |--------------------------------------------------------------------------
-                */
                 paymentStatus: @js(old('payment_status', 'paid')),
 
                 customerName: @js(old('customer_name', '')),
@@ -861,6 +847,11 @@
                 loadingSlots: false,
                 slotsLoaded: false,
                 slotError: '',
+
+                loadingTherapists: false,
+                therapistsLoaded: false,
+                availableTherapists: [],
+
                 submitting: false,
 
                 servicePrice: 0,
@@ -876,83 +867,55 @@
                 totalAmount: 0,
                 totalDuration: 0,
 
-                init() {
+                // Prevent an older response from overwriting newer results.
+                therapistRequestNumber: 0,
+                slotRequestNumber: 0,
+
+                async init() {
                     this.updateCustomerName();
 
-                    const customerInput =
-                        document.getElementById(
-                            'customer_name'
-                        );
+                    const customerInput = document.getElementById('customer_name');
 
                     if (customerInput) {
-                        customerInput.addEventListener(
-                            'input',
-                            () => {
-                                this.customerName =
-                                    customerInput.value;
-                            }
-                        );
+                        customerInput.addEventListener('input', () => {
+                            this.customerName = customerInput.value;
+                        });
                     }
 
                     this.updateService();
                     this.updateAddOn();
-                    this.updateTherapist();
                     this.updateTotals();
+
+                    await this.loadTherapists();
+
+                    this.updateTherapist();
 
                     if (
                         this.serviceId &&
                         this.therapistId &&
                         this.appointmentDate
                     ) {
-                        this.loadSlots();
+                        await this.loadSlots();
                     }
                 },
 
-                serviceChanged() {
-                    this.selectedTime = '';
-
-                    this.updateService();
-                    this.updateTotals();
-                    this.loadSlots();
-                },
-
-                addOnChanged() {
-                    this.selectedTime = '';
-
-                    this.updateAddOn();
-                    this.updateTotals();
-                    this.loadSlots();
-                },
-
                 updateCustomerName() {
-                    const input =
-                        document.getElementById(
-                            'customer_name'
-                        );
+                    const input = document.getElementById('customer_name');
 
-                    this.customerName =
-                        input?.value || '';
+                    this.customerName = input?.value || '';
                 },
 
                 updateService() {
-                    const select =
-                        document.getElementById(
-                            'service_id'
-                        );
+                    const select = document.getElementById('service_id');
 
                     if (!select) {
                         return;
                     }
 
-                    const option =
-                        select.options[
-                            select.selectedIndex
-                        ];
+                    const option = select.options[select.selectedIndex];
 
-                    if (
-                        !option ||
-                        !option.value
-                    ) {
+                    if (!option || !option.value) {
+                        this.serviceId = '';
                         this.servicePrice = 0;
                         this.serviceDuration = 0;
                         this.serviceName = '';
@@ -962,52 +925,31 @@
                         return;
                     }
 
-                    this.serviceId =
-                        option.value;
+                    this.serviceId = option.value;
 
-                    this.servicePrice =
-                        parseFloat(
-                            option.dataset.price || 0
-                        );
+                    this.servicePrice = parseFloat(option.dataset.price || 0);
 
-                    /*
-                    |--------------------------------------------------------------------------
-                    | IMPORTANT:
-                    | duration comes from data-duration which now
-                    | comes from duration_minutes.
-                    |--------------------------------------------------------------------------
-                    */
-                    this.serviceDuration =
-                        parseInt(
-                            option.dataset.duration || 0,
-                            10
-                        );
+                    this.serviceDuration = parseInt(
+                        option.dataset.duration || 0,
+                        10
+                    );
 
-                    this.serviceName =
-                        option.textContent.trim();
+                    this.serviceName = option.textContent.trim();
 
                     this.updateTotals();
                 },
 
                 updateAddOn() {
-                    const select =
-                        document.getElementById(
-                            'add_on_id'
-                        );
+                    const select = document.getElementById('add_on_id');
 
                     if (!select) {
                         return;
                     }
 
-                    const option =
-                        select.options[
-                            select.selectedIndex
-                        ];
+                    const option = select.options[select.selectedIndex];
 
-                    if (
-                        !option ||
-                        !option.value
-                    ) {
+                    if (!option || !option.value) {
+                        this.addOnId = '';
                         this.addOnPrice = 0;
                         this.addOnDuration = 0;
                         this.addOnName = '';
@@ -1017,70 +959,223 @@
                         return;
                     }
 
-                    this.addOnId =
-                        option.value;
+                    this.addOnId = option.value;
 
-                    this.addOnPrice =
-                        parseFloat(
-                            option.dataset.price || 0
-                        );
+                    this.addOnPrice = parseFloat(option.dataset.price || 0);
 
-                    this.addOnDuration =
-                        parseInt(
-                            option.dataset.duration || 0,
-                            10
-                        );
+                    this.addOnDuration = parseInt(
+                        option.dataset.duration || 0,
+                        10
+                    );
 
-                    this.addOnName =
-                        option.textContent.trim();
+                    this.addOnName = option.textContent.trim();
 
                     this.updateTotals();
                 },
 
                 updateTherapist() {
-                    const select =
-                        document.getElementById(
-                            'therapist_id'
-                        );
+                    const select = document.getElementById('therapist_id');
 
                     if (!select) {
-                        return;
-                    }
-
-                    const option =
-                        select.options[
-                            select.selectedIndex
-                        ];
-
-                    if (
-                        !option ||
-                        !option.value
-                    ) {
                         this.therapistName = '';
                         return;
                     }
 
-                    this.therapistId =
-                        option.value;
+                    const option = select.options[select.selectedIndex];
 
-                    this.therapistName =
-                        option.textContent.trim();
+                    if (!option || !option.value) {
+                        this.therapistName = '';
+                        return;
+                    }
+
+                    this.therapistId = option.value;
+                    this.therapistName = option.textContent.trim();
                 },
 
                 updateTotals() {
-                    this.totalAmount =
-                        this.servicePrice +
-                        this.addOnPrice;
+                    this.totalAmount = this.servicePrice + this.addOnPrice;
 
-                    this.totalDuration =
-                        this.serviceDuration +
-                        this.addOnDuration;
+                    this.totalDuration = this.serviceDuration + this.addOnDuration;
                 },
 
+                serviceChanged() {
+                    this.selectedTime = '';
+
+                    this.updateService();
+                    this.updateTotals();
+
+                    this.loadSlots();
+                },
+
+                addOnChanged() {
+                    this.selectedTime = '';
+
+                    this.updateAddOn();
+                    this.updateTotals();
+
+                    this.loadSlots();
+                },
+
+                therapistChanged() {
+                    this.selectedTime = '';
+
+                    this.updateTherapist();
+
+                    this.loadSlots();
+                },
+
+                /**
+                 * Called when appointment date changes.
+                 */
+                async dateChanged() {
+                    this.selectedTime = '';
+
+                    this.slots = [];
+                    this.slotsLoaded = false;
+                    this.slotError = '';
+
+                    // Keep the previous therapist ID temporarily.
+                    // loadTherapists() will retain it only if still eligible.
+                    await this.loadTherapists();
+
+                    if (this.therapistId && this.serviceId) {
+                        await this.loadSlots();
+                    }
+                },
+
+                /**
+                 * Fetch therapists assigned and available on the selected date.
+                 */
+                async loadTherapists() {
+                    if (!this.appointmentDate) {
+                        this.availableTherapists = [];
+                        this.therapistsLoaded = false;
+                        this.therapistId = '';
+                        this.therapistName = '';
+
+                        return;
+                    }
+
+                    const requestNumber = ++this.therapistRequestNumber;
+
+                    this.loadingTherapists = true;
+                    this.therapistsLoaded = false;
+
+                    this.slotError = '';
+                    this.selectedTime = '';
+
+                    const previousTherapistId = this.therapistId;
+
+                    try {
+                        const params = new URLSearchParams({
+                            appointment_date: this.appointmentDate,
+                        });
+
+                        const response = await fetch(
+                            `{{ route('admin.quick-book.available-therapists') }}?${params.toString()}`, {
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                },
+                            }
+                        );
+
+                        const data = await response.json();
+
+                        if (requestNumber !== this.therapistRequestNumber) {
+                            return;
+                        }
+
+                        if (!response.ok) {
+                            throw new Error(
+                                data.message || 'Unable to load therapists.'
+                            );
+                        }
+
+                        this.availableTherapists = Array.isArray(data.therapists) ?
+                            data.therapists : [];
+
+                        const select = document.getElementById('therapist_id');
+
+                        if (select) {
+                            select.replaceChildren(
+                                new Option('Select a therapist', '')
+                            );
+
+                            this.availableTherapists.forEach(therapist => {
+                                select.add(
+                                    new Option(
+                                        therapist.name,
+                                        String(therapist.id)
+                                    )
+                                );
+                            });
+                        }
+
+                        const previousStillAvailable = this.availableTherapists.some(
+                            therapist =>
+                            String(therapist.id) === String(previousTherapistId)
+                        );
+
+                        if (previousStillAvailable) {
+                            this.therapistId = String(previousTherapistId);
+
+                            if (select) {
+                                select.value = this.therapistId;
+                            }
+                        } else {
+                            this.therapistId = '';
+                            this.therapistName = '';
+
+                            if (select) {
+                                select.value = '';
+                            }
+                        }
+
+                        this.updateTherapist();
+
+                        this.therapistsLoaded = true;
+
+                    } catch (error) {
+                        if (requestNumber !== this.therapistRequestNumber) {
+                            return;
+                        }
+
+                        console.error(error);
+
+                        this.availableTherapists = [];
+                        this.therapistId = '';
+                        this.therapistName = '';
+
+                        const select = document.getElementById('therapist_id');
+
+                        if (select) {
+                            select.replaceChildren(
+                                new Option('Unable to load therapists', '')
+                            );
+                        }
+
+                        this.slotError =
+                            error.message || 'Unable to load therapists.';
+
+                        this.therapistsLoaded = true;
+
+                    } finally {
+                        if (requestNumber === this.therapistRequestNumber) {
+                            this.loadingTherapists = false;
+                        }
+                    }
+                },
+
+                /**
+                 * Fetch available appointment slots.
+                 */
                 async loadSlots() {
                     this.updateService();
                     this.updateAddOn();
                     this.updateTherapist();
+
+                    const requestNumber = ++this.slotRequestNumber;
 
                     this.selectedTime = '';
                     this.slots = [];
@@ -1092,120 +1187,90 @@
                         !this.therapistId ||
                         !this.appointmentDate
                     ) {
+                        this.loadingSlots = false;
                         return;
                     }
 
                     this.loadingSlots = true;
 
                     try {
-                        const params =
-                            new URLSearchParams({
-                                therapist_id: this.therapistId,
-
-                                service_id: this.serviceId,
-
-                                appointment_date: this.appointmentDate,
-                            });
+                        const params = new URLSearchParams({
+                            therapist_id: this.therapistId,
+                            service_id: this.serviceId,
+                            appointment_date: this.appointmentDate,
+                        });
 
                         if (this.addOnId) {
-                            params.set(
-                                'add_on_id',
-                                this.addOnId
-                            );
+                            params.set('add_on_id', this.addOnId);
                         }
 
-                        const response =
-                            await fetch(
-                                `{{ route('admin.quick-book.available-slots') }}?${params.toString()}`, {
-                                    headers: {
-                                        'Accept': 'application/json',
+                        const response = await fetch(
+                            `{{ route('admin.quick-book.available-slots') }}?${params.toString()}`, {
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                },
+                            }
+                        );
 
-                                        'X-Requested-With': 'XMLHttpRequest',
-                                    },
-                                }
-                            );
+                        const data = await response.json();
 
-                        const data =
-                            await response.json();
+                        if (requestNumber !== this.slotRequestNumber) {
+                            return;
+                        }
 
                         if (!response.ok) {
                             throw new Error(
-                                data.message ||
-                                'Unable to load available times.'
+                                data.message || 'Unable to load available times.'
                             );
                         }
 
-                        this.slots =
-                            Array.isArray(data.slots) ?
+                        this.slots = Array.isArray(data.slots) ?
                             data.slots : [];
 
                         this.slotsLoaded = true;
 
                     } catch (error) {
+                        if (requestNumber !== this.slotRequestNumber) {
+                            return;
+                        }
+
                         console.error(error);
 
                         this.slotError =
-                            error.message ||
-                            'Unable to load available times.';
+                            error.message || 'Unable to load available times.';
 
                         this.slotsLoaded = true;
 
                     } finally {
-                        this.loadingSlots = false;
+                        if (requestNumber === this.slotRequestNumber) {
+                            this.loadingSlots = false;
+                        }
                     }
                 },
 
                 selectSlot(slot) {
-                    if (
-                        !slot ||
-                        slot.status !== 'available'
-                    ) {
+                    if (!slot || slot.status !== 'available') {
                         return;
                     }
 
-                    this.selectedTime =
-                        slot.time;
+                    this.selectedTime = slot.time;
                 },
 
-                /*
-                |--------------------------------------------------------------------------
-                | 12:00 AM - 1:00 AM
-                |--------------------------------------------------------------------------
-                */
                 get earlySlots() {
-                    return this.slots.filter(
-                        slot => {
-                            const hour =
-                                parseInt(
-                                    slot.time
-                                    .split(':')[0],
-                                    10
-                                );
+                    return this.slots.filter(slot => {
+                        const hour = parseInt(slot.time.split(':')[0], 10);
 
-                            return hour >= 0 &&
-                                hour < 1;
-                        }
-                    );
+                        return hour >= 0 && hour < 1;
+                    });
                 },
 
-                /*
-                |--------------------------------------------------------------------------
-                | 1:00 PM - 12:00 AM
-                |--------------------------------------------------------------------------
-                */
                 get mainSlots() {
-                    return this.slots.filter(
-                        slot => {
-                            const hour =
-                                parseInt(
-                                    slot.time
-                                    .split(':')[0],
-                                    10
-                                );
+                    return this.slots.filter(slot => {
+                        const hour = parseInt(slot.time.split(':')[0], 10);
 
-                            return hour >= 13;
-                        }
-                    );
+                        return hour >= 13;
+                    });
                 },
 
                 get availableSlots() {
@@ -1217,16 +1282,11 @@
                         return '';
                     }
 
-                    const slot =
-                        this.slots.find(
-                            item =>
-                            item.time ===
-                            this.selectedTime
-                        );
+                    const slot = this.slots.find(
+                        item => item.time === this.selectedTime
+                    );
 
-                    return slot ?
-                        slot.label :
-                        this.selectedTime;
+                    return slot ? slot.label : this.selectedTime;
                 },
 
                 get formattedDate() {
@@ -1234,19 +1294,15 @@
                         return '';
                     }
 
-                    const date =
-                        new Date(
-                            this.appointmentDate +
-                            'T00:00:00'
-                        );
-
-                    return date.toLocaleDateString(
-                        'en-PH', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                        }
+                    const date = new Date(
+                        this.appointmentDate + 'T00:00:00'
                     );
+
+                    return date.toLocaleDateString('en-PH', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                    });
                 },
             };
         }

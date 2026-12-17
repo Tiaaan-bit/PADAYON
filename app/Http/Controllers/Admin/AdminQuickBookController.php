@@ -30,9 +30,7 @@ class AdminQuickBookController extends Controller
     private int $slotInterval = 30;
 
     /**
-     * Check whether appointment bookings are closed for the selected date.
-     *
-     * Only today's date in Asia/Manila is affected.
+     * Check whether bookings are closed for the selected date.
      */
     private function isBookingClosedForDate(string $date): bool
     {
@@ -42,9 +40,61 @@ class AdminQuickBookController extends Controller
             return false;
         }
 
-        $timezone = 'Asia/Manila';
+        return Carbon::parse($closedDate, $this->timezone)->toDateString() === Carbon::parse($date, $this->timezone)->toDateString();
+    }
 
-        return Carbon::parse($closedDate, $timezone)->toDateString() === Carbon::parse($date, $timezone)->toDateString();
+    /**
+     * Get the selected date's week number.
+     *
+     * Week 1: days 1-7
+     * Week 2: days 8-14
+     * Week 3: days 15-21
+     * Week 4: days 22-28
+     * Week 5: days 29-31
+     */
+    private function getWeekNumber(string $date): int
+    {
+        $date = Carbon::createFromFormat('Y-m-d', $date, $this->timezone);
+
+        return (int) ceil($date->day / 7);
+    }
+
+    /**
+     * Return therapists eligible for a selected date.
+     *
+     * Requirements:
+     * 1. Therapist status must be available.
+     * 2. Therapist must have a weekly assignment.
+     * 3. Therapist must not be marked unavailable for that date.
+     */
+    private function getEligibleTherapists(string $date)
+    {
+        $selectedDate = Carbon::createFromFormat('Y-m-d', $date, $this->timezone);
+
+        $year = (int) $selectedDate->year;
+        $month = (int) $selectedDate->month;
+        $weekNumber = $this->getWeekNumber($date);
+
+        return Therapists::query()
+            ->where('status', 'available')
+
+            ->whereHas('weeklyAssignments', function ($query) use ($year, $month, $weekNumber) {
+                $query->where('year', $year)->where('month', $month)->where('week_number', $weekNumber);
+            })
+
+            ->whereDoesntHave('dailyAvailabilities', function ($query) use ($date) {
+                $query->whereDate('availability_date', $date)->where('status', 'unavailable');
+            })
+
+            ->orderBy('name');
+    }
+
+    /**
+     * Check whether a particular therapist is eligible on a date.
+     */
+    private function isTherapistEligibleForDate(int $therapistId, string $date): bool
+    {
+        return $this->getEligibleTherapists($date)->where('id', $therapistId)->exists();
     }
 
     /**
@@ -52,12 +102,32 @@ class AdminQuickBookController extends Controller
      */
     public function index()
     {
+        $today = Carbon::now($this->timezone)->format('Y-m-d');
+
         return view('admin.quick-book', [
             'services' => Services::query()->where('status', 'active')->orderBy('name')->get(),
 
-            'therapists' => Therapists::query()->where('status', 'available')->orderBy('name')->get(),
+            'therapists' => $this->getEligibleTherapists($today)->get(),
 
             'addOns' => AddOns::query()->where('status', 'active')->orderBy('name')->get(),
+        ]);
+    }
+
+    /**
+     * Return therapists eligible for the selected appointment date.
+     */
+    public function availableTherapists(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'appointment_date' => ['required', 'date', 'date_format:Y-m-d'],
+        ]);
+
+        $therapists = $this->getEligibleTherapists($validated['appointment_date'])->get(['id', 'name']);
+
+        return response()->json([
+            'date' => $validated['appointment_date'],
+
+            'therapists' => $therapists,
         ]);
     }
 
@@ -114,6 +184,17 @@ class AdminQuickBookController extends Controller
             );
         }
 
+        // Recheck weekly assignment and daily availability.
+        if (!$this->isTherapistEligibleForDate((int) $therapist->id, $validated['appointment_date'])) {
+            return response()->json(
+                [
+                    'message' => 'This therapist is not assigned or available on the selected date. Please select another therapist.',
+                    'slots' => [],
+                ],
+                422,
+            );
+        }
+
         $addOn = null;
 
         if (!empty($validated['add_on_id'])) {
@@ -164,37 +245,34 @@ class AdminQuickBookController extends Controller
                     continue;
                 }
 
-                // Find whether this start is already booked and find
-                // the next appointment or closing time.
                 $isBooked = false;
                 $gapEnd = $window['end']->copy();
 
                 foreach ($appointments as $appointment) {
                     [$existingStart, $existingEnd] = $this->getAppointmentRange($appointment);
 
-                    // Ignore appointments that do not intersect this business window.
                     if ($existingEnd->lte($window['start']) || $existingStart->gte($window['end'])) {
                         continue;
                     }
 
-                    // This start time is inside an existing appointment.
                     if ($slotStart->gte($existingStart) && $slotStart->lt($existingEnd)) {
                         $isBooked = true;
                         break;
                     }
 
-                    // Find the nearest upcoming appointment.
                     if ($existingStart->gt($slotStart) && $existingStart->lt($gapEnd)) {
                         $gapEnd = $existingStart->copy();
                     }
                 }
 
                 if ($isBooked) {
+                    $slotEnd = $slotStart->copy()->addMinutes($requiredMinutes);
+
                     $slots[] = [
                         'time' => $slotStart->format('H:i'),
                         'start' => $slotStart->format('Y-m-d H:i:s'),
-                        'end' => $slotStart->copy()->addMinutes($requiredMinutes)->format('Y-m-d H:i:s'),
-                        'label' => $this->formatTimeRange($slotStart, $slotStart->copy()->addMinutes($requiredMinutes)),
+                        'end' => $slotEnd->format('Y-m-d H:i:s'),
+                        'label' => $this->formatTimeRange($slotStart, $slotEnd),
                         'status' => 'booked',
                     ];
 
@@ -202,11 +280,8 @@ class AdminQuickBookController extends Controller
                     continue;
                 }
 
-
                 $availableMinutes = (int) $slotStart->diffInMinutes($gapEnd);
 
-                // Only display slots that can accommodate the FULL duration
-                // of the selected service + add-on.
                 if ($availableMinutes >= $requiredMinutes) {
                     $slotEnd = $slotStart->copy()->addMinutes($requiredMinutes);
 
@@ -218,7 +293,6 @@ class AdminQuickBookController extends Controller
                         'status' => 'available',
                     ];
                 }
-
 
                 $cursor->addMinutes($this->slotInterval);
             }
@@ -298,6 +372,13 @@ class AdminQuickBookController extends Controller
             ]);
         }
 
+        // Validate assignment and daily availability before continuing.
+        if (!$this->isTherapistEligibleForDate((int) $therapist->id, $validated['appointment_date'])) {
+            throw ValidationException::withMessages([
+                'therapist_id' => 'The selected therapist is not assigned or available on the appointment date.',
+            ]);
+        }
+
         /*
         |--------------------------------------------------------------------------
         | Add-on
@@ -323,9 +404,7 @@ class AdminQuickBookController extends Controller
         */
 
         $servicePrice = (float) $service->price;
-
         $addOnPrice = (float) ($addOn?->price ?? 0);
-
         $totalAmount = $servicePrice + $addOnPrice;
 
         /*
@@ -335,9 +414,7 @@ class AdminQuickBookController extends Controller
         */
 
         $serviceDuration = (int) ($service->duration_minutes ?? 0);
-
         $addOnDuration = (int) ($addOn?->duration_minutes ?? 0);
-
         $totalDuration = $serviceDuration + $addOnDuration;
 
         if ($serviceDuration <= 0) {
@@ -348,25 +425,13 @@ class AdminQuickBookController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Appointment date
+        | Appointment date and time
         |--------------------------------------------------------------------------
         */
 
         $bookingDate = Carbon::createFromFormat('Y-m-d', $validated['appointment_date'], $this->timezone)->startOfDay();
 
-        /*
-        |--------------------------------------------------------------------------
-        | Appointment start
-        |--------------------------------------------------------------------------
-        */
-
         $appointmentStart = Carbon::createFromFormat('Y-m-d H:i', $bookingDate->format('Y-m-d') . ' ' . $validated['appointment_time'], $this->timezone);
-
-        /*
-        |--------------------------------------------------------------------------
-        | Appointment end
-        |--------------------------------------------------------------------------
-        */
 
         $appointmentEnd = $appointmentStart->copy()->addMinutes($totalDuration);
 
@@ -409,17 +474,18 @@ class AdminQuickBookController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $result = DB::transaction(function () use ($validated, $service, $therapist, $addOn, $servicePrice, $addOnPrice, $serviceDuration, $addOnDuration, $totalDuration, $totalAmount, $appointmentStart, $appointmentEnd) {
-            /*
-                |--------------------------------------------------------------------------
-                | Lock therapist
-                |--------------------------------------------------------------------------
-                */
+        $result = DB::transaction(function () use ($validated, $service, $therapist, $addOn, $servicePrice, $addOnPrice, $serviceDuration, $addOnDuration, $totalAmount, $appointmentStart, $appointmentEnd) {
             if ($this->isBookingClosedForDate($validated['appointment_date'])) {
                 throw ValidationException::withMessages([
                     'appointment_date' => 'Walk-in bookings for today are temporarily closed. Please select a future date.',
                 ]);
             }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Lock therapist
+            |--------------------------------------------------------------------------
+            */
 
             $lockedTherapist = Therapists::query()->where('id', $therapist->id)->where('status', 'available')->lockForUpdate()->first();
 
@@ -430,10 +496,22 @@ class AdminQuickBookController extends Controller
             }
 
             /*
-                |--------------------------------------------------------------------------
-                | Re-check appointments
-                |--------------------------------------------------------------------------
-                */
+            |--------------------------------------------------------------------------
+            | Recheck weekly assignment and daily availability
+            |--------------------------------------------------------------------------
+            */
+
+            if (!$this->isTherapistEligibleForDate((int) $lockedTherapist->id, $validated['appointment_date'])) {
+                throw ValidationException::withMessages([
+                    'therapist_id' => 'The selected therapist is no longer assigned or available on the appointment date.',
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Recheck appointments
+            |--------------------------------------------------------------------------
+            */
 
             $appointmentDate = Carbon::createFromFormat('Y-m-d', $validated['appointment_date'], $this->timezone)->startOfDay();
 
@@ -450,34 +528,31 @@ class AdminQuickBookController extends Controller
             }
 
             /*
-                |--------------------------------------------------------------------------
-                | Walk-in customer
-                |--------------------------------------------------------------------------
-                */
+            |--------------------------------------------------------------------------
+            | Walk-in customer
+            |--------------------------------------------------------------------------
+            */
 
             $walkInCustomer = WalkInCustomer::query()->where('phone', $validated['phone'])->first();
 
             if ($walkInCustomer) {
                 $walkInCustomer->update([
                     'name' => $validated['customer_name'],
-
                     'email' => $validated['email'] ?? $walkInCustomer->email,
                 ]);
             } else {
                 $walkInCustomer = WalkInCustomer::create([
                     'name' => $validated['customer_name'],
-
                     'phone' => $validated['phone'],
-
                     'email' => $validated['email'] ?? null,
                 ]);
             }
 
             /*
-|--------------------------------------------------------------------------
-| Payment
-|--------------------------------------------------------------------------
-*/
+            |--------------------------------------------------------------------------
+            | Payment
+            |--------------------------------------------------------------------------
+            */
 
             $paymentMethod = $validated['payment_method'];
 
@@ -487,10 +562,10 @@ class AdminQuickBookController extends Controller
             $paidAt = Carbon::now($this->timezone);
 
             /*
-                |--------------------------------------------------------------------------
-                | Create appointment
-                |--------------------------------------------------------------------------
-                */
+            |--------------------------------------------------------------------------
+            | Create appointment
+            |--------------------------------------------------------------------------
+            */
 
             $appointment = UsersAppointments::create([
                 'user_id' => null,
@@ -550,43 +625,23 @@ class AdminQuickBookController extends Controller
 
             return [
                 'appointment' => $appointment,
-
                 'walkInCustomer' => $walkInCustomer,
             ];
         });
 
         $appointment = $result['appointment'];
-
         $walkInCustomer = $result['walkInCustomer'];
 
         /*
         |--------------------------------------------------------------------------
         | Send registration invitation
         |--------------------------------------------------------------------------
-        |
-        | Only send an invitation if:
-        |
-        | 1. Customer supplied an email
-        | 2. Customer does not already have an account
-        |
         */
 
         $invitationSent = false;
 
         if (!empty($walkInCustomer->email) && !$walkInCustomer->registered_user_id) {
-            /*
-            |--------------------------------------------------------------------------
-            | Generate RAW token
-            |--------------------------------------------------------------------------
-            */
-
             $rawToken = Str::random(64);
-
-            /*
-            |--------------------------------------------------------------------------
-            | Store HASHED token
-            |--------------------------------------------------------------------------
-            */
 
             $walkInCustomer->update([
                 'registration_token' => hash('sha256', $rawToken),
@@ -594,21 +649,9 @@ class AdminQuickBookController extends Controller
                 'registration_token_expires_at' => Carbon::now($this->timezone)->addHours(24),
             ]);
 
-            /*
-            |--------------------------------------------------------------------------
-            | Generate registration URL using RAW token
-            |--------------------------------------------------------------------------
-            */
-
             $registrationUrl = route('walk-in.register', [
                 'token' => $rawToken,
             ]);
-
-            /*
-            |--------------------------------------------------------------------------
-            | Send email
-            |--------------------------------------------------------------------------
-            */
 
             Mail::to($walkInCustomer->email)->send(new WalkInRegistrationInvitation($walkInCustomer->fresh(), $registrationUrl));
 
@@ -617,7 +660,7 @@ class AdminQuickBookController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Success
+        | Success message
         |--------------------------------------------------------------------------
         */
 
@@ -645,27 +688,13 @@ class AdminQuickBookController extends Controller
         $date = $date->copy()->setTimezone($this->timezone)->startOfDay();
 
         return [
-            /*
-            |--------------------------------------------------------------------------
-            | 12:00 AM - 1:00 AM
-            |--------------------------------------------------------------------------
-            */
-
             [
                 'start' => $date->copy()->setTime(0, 0, 0),
-
                 'end' => $date->copy()->setTime(1, 0, 0),
             ],
 
-            /*
-            |--------------------------------------------------------------------------
-            | 1:00 PM - 12:00 AM
-            |--------------------------------------------------------------------------
-            */
-
             [
                 'start' => $date->copy()->setTime(13, 0, 0),
-
                 'end' => $date->copy()->addDay()->startOfDay(),
             ],
         ];
@@ -681,7 +710,6 @@ class AdminQuickBookController extends Controller
         $nonBlockingValues = collect($nonBlockingStatuses)->map(fn($status) => $status instanceof \BackedEnum ? $status->value : $status)->all();
 
         $previousDate = $date->copy()->subDay()->startOfDay();
-
         $nextDate = $date->copy()->addDay()->startOfDay();
 
         return UsersAppointments::query()
@@ -705,18 +733,11 @@ class AdminQuickBookController extends Controller
         }
 
         $startTime = $this->normalizeTime($appointment->appointment_time);
-
         $endTime = $this->normalizeTime($appointment->appointment_end_time);
 
         $start = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' ' . $startTime, $this->timezone);
 
         $end = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' ' . $endTime, $this->timezone);
-
-        /*
-        |--------------------------------------------------------------------------
-        | Cross-midnight
-        |--------------------------------------------------------------------------
-        */
 
         if ($end->lte($start)) {
             $end->addDay();
