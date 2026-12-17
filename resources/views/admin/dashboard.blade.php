@@ -390,12 +390,6 @@
                             <h2 class="font-bold text-gray-900">
                                 Weekly Assigned Therapists
                             </h2>
-
-                            <p class="mt-1 text-xs text-gray-500">
-                                Week {{ $currentWeekNumber }}
-                                ({{ $currentWeekStart->format('M d') }}
-                                - {{ $currentWeekEnd->format('M d, Y') }})
-                            </p>
                         </div>
 
                         <span class="shrink-0 rounded-full bg-[#849753]/10 px-3 py-1 text-xs font-semibold text-[#6F4E37]">

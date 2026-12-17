@@ -121,10 +121,6 @@
                     <p class="mt-3 text-3xl font-bold text-gray-900">
                         {{ $todayAppointmentsCount }}
                     </p>
-
-                    <p class="mt-1 text-xs text-gray-500">
-                        {{ $now->format('F j, Y') }}
-                    </p>
                 </a>
 
                 {{-- This Week's Appointments --}}
@@ -144,11 +140,6 @@
                         {{ $thisWeekAppointmentsCount }}
                     </p>
 
-                    <p class="mt-1 text-xs text-gray-500">
-                        {{ $calendarWeekStart->format('M d') }}
-                        -
-                        {{ $calendarWeekEnd->format('M d, Y') }}
-                    </p>
                 </a>
 
                 {{-- Therapists Available --}}
@@ -184,18 +175,6 @@
                             <h2 class="font-bold text-gray-900">
                                 {{ $appointmentPeriod === 'week' ? "This Week's Appointments" : "Today's Appointments" }}
                             </h2>
-
-                            <p class="mt-1 text-xs text-gray-500">
-                                @if ($appointmentPeriod === 'week')
-                                    All appointments from
-                                    {{ $calendarWeekStart->format('F d') }}
-                                    to
-                                    {{ $calendarWeekEnd->format('F d, Y') }}
-                                @else
-                                    All appointments scheduled for
-                                    {{ $now->format('F d, Y') }}
-                                @endif
-                            </p>
                         </div>
 
                         <div class="flex items-center gap-3">
@@ -464,12 +443,6 @@
                             <h2 class="font-bold text-gray-900">
                                 Weekly Assigned Therapists
                             </h2>
-
-                            <p class="mt-1 text-xs text-gray-500">
-                                Week {{ $currentWeekNumber }}
-                                ({{ $currentWeekStart->format('M d') }}
-                                - {{ $currentWeekEnd->format('M d, Y') }})
-                            </p>
                         </div>
 
                         <span class="shrink-0 rounded-full bg-[#849753]/10 px-3 py-1 text-xs font-semibold text-[#6F4E37]">

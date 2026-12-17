@@ -29,7 +29,7 @@ class ReportRepository implements ReportRepositoryInterface
     {
         return DB::table('appointments')
             ->whereBetween('appointment_date', [$start->toDateString(), $end->toDateString()])
-            ->where('appointments.status', 'confirm');
+            ->where('appointments.status', 'completed');
     }
 
     public function getTotalRevenue(Carbon $start, Carbon $end): float
