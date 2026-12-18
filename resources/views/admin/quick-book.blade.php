@@ -377,35 +377,6 @@
 
                             </div>
 
-                            {{-- Duration information --}}
-                            <div x-show="totalDuration > 0" x-cloak
-                                class="mb-6 rounded-xl border border-[#849753]/20 bg-[#849753]/5 px-4 py-4">
-                                <div class="flex items-center justify-between gap-4">
-
-                                    <div>
-                                        <p class="text-xs font-semibold uppercase tracking-wide text-[#849753]">
-                                            Appointment Duration
-                                        </p>
-
-                                        <p class="mt-1 text-sm font-semibold text-[#2F2420]">
-                                            <span x-text="totalDuration"></span> minutes
-                                        </p>
-                                    </div>
-
-                                    <div class="text-right">
-
-                                        <p class="text-xs text-gray-400">
-                                            Total
-                                        </p>
-
-                                        <p class="text-base font-bold text-[#849753]">
-                                            ₱<span x-text="totalAmount.toFixed(2)"></span>
-                                        </p>
-
-                                    </div>
-
-                                </div>
-                            </div>
 
                             {{-- Loading --}}
                             <div x-show="loadingSlots" x-cloak

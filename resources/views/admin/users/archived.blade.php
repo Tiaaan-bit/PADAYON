@@ -99,7 +99,10 @@
 
             </div>
 
-            <div class="p-5">
+
+
+
+            <div class="px-5 py-4 border-t border-gray-100 pagination">
                 {{ $users->links() }}
             </div>
 

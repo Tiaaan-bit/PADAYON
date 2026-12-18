@@ -71,7 +71,7 @@ class AppointmentRepository implements AppointmentRepositoryInterface
         return [
             'totalArchivedAppointments' => UsersAppointments::archived()->count(),
 
-            'appointments' => $query->paginate(10)->withQueryString(),
+            'appointments' => $query->paginate(5)->withQueryString(),
 
             'services' => Services::orderBy('name')->get(),
         ];

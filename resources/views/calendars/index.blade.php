@@ -66,7 +66,7 @@
         }
 
         /* Hide individual appointments inside the calendar cells.
-                                                                                   Appointment data is still used for counts and details. */
+                                                                                                   Appointment data is still used for counts and details. */
         #calendar .fc-daygrid-event,
         #calendar .fc-timegrid-event,
         #calendar .fc-daygrid-more-link,
@@ -783,14 +783,12 @@
                 headerToolbar: {
                     left: 'prev,next today',
                     center: 'title',
-                    right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+                    right: 'dayGridMonth'
                 },
 
                 buttonText: {
                     today: 'Today',
-                    month: 'Month',
-                    week: 'Week',
-                    day: 'Day',
+                    month: 'Month'
                 },
 
                 /*

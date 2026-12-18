@@ -344,7 +344,7 @@
                     <div class="bg-white rounded-2xl shadow-sm p-6 border-4 border-[#849753] text-center">
 
                         <p class="text-sm font-medium text-gray-500 mb-4">
-                            Total Appointments
+                            Total Complete Appointments
                         </p>
 
                         @if ($mode === 'compare')
