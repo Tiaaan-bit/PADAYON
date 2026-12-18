@@ -241,8 +241,8 @@
                                     <tr class="appointment-row hover:bg-gray-50
                                         transition align-top cursor-pointer"
                                         onclick="openAppointmentModal(this)" data-id="{{ $appointment->id }}"
-                                        data-user-name="{{ $appointment->user->name ?? 'N/A' }}"
-                                        data-user-email="{{ $appointment->user->email ?? 'N/A' }}"
+                                        data-user-name="{{ $appointment->walkInCustomer?->name ?? ($appointment->user?->name ?? 'N/A') }}"
+                                        data-user-email="{{ $appointment->walkInCustomer?->email ?? ($appointment->user?->email ?? 'Walk In Customer') }}"
                                         data-service-name="{{ $appointment->service->name ?? 'N/A' }}"
                                         data-service-description="{{ $appointment->service->description ?? 'N/A' }}"
                                         data-service-duration="{{ $appointment->service->duration_minutes ?? 'N/A' }}"
@@ -298,7 +298,7 @@
 
                                                     <p class="text-xs text-gray-400">
 
-                                                        {{ $appointment->user->email ?? 'No Email Provided' }}
+                                                        {{ $appointment->user->email ?? 'Walk In Customer' }}
 
                                                     </p>
 

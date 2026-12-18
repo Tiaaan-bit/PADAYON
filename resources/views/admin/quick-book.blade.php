@@ -77,6 +77,7 @@
 
                                     <label for="phone" class="mb-2 block text-sm font-semibold text-gray-700">
                                         Phone Number
+
                                     </label>
 
                                     <input type="text" id="phone" name="phone" value="{{ old('phone') }}" required

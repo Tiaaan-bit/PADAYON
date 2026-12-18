@@ -273,8 +273,9 @@
                             @endphp
 
                             <tr class="hover:bg-gray-50 cursor-pointer transition" onclick="openTransactionModal(this)"
-                                data-id="{{ $transaction->id }}" data-user-name="{{ $transaction->user?->name ?? 'N/A' }}"
-                                data-user-email="{{ $transaction->user?->email ?? 'N/A' }}"
+                                data-id="{{ $transaction->id }}"
+                                data-user-name="{{ $transaction->walkInCustomer?->name ?? ($transaction->user?->name ?? 'N/A') }}"
+                                data-user-email="{{ $transaction->user?->email ?? 'Walk In Customer' }}"
                                 data-service-name="{{ $transaction->service?->name ?? 'N/A' }}"
                                 data-service-description="{{ $transaction->service?->description ?? 'N/A' }}"
                                 data-service-duration="{{ $transaction->service_duration_minutes ?? ($transaction->service?->duration_minutes ?? 'N/A') }}"
@@ -315,7 +316,7 @@
                                     </div>
 
                                     <div class="text-xs text-gray-500">
-                                        {{ $transaction->user?->email ?? 'No Email Provided' }}
+                                        {{ $transaction->user?->email ?? 'Walk In Customer' }}
                                     </div>
 
                                 </td>

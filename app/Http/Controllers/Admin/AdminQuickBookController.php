@@ -313,7 +313,7 @@ class AdminQuickBookController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'customer_name' => ['required', 'string', 'max:255'],
+            'customer_name' => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s\'-]+$/u'],
 
             'phone' => ['required', 'string', 'max:11', 'unique:users', 'min:10'],
 
