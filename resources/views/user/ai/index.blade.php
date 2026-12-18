@@ -20,26 +20,30 @@
             <div class="flex w-full flex-col items-center justify-center text-center lg:w-[45%]">
 
                 {{-- AIRA CHARACTER & INTRODUCTION --}}
-                <div class="flex w-full -translate-y-6 flex-col items-center justify-center">
+                <div class="flex w-full -translate-y-6 flex-col items-center justify-center gap-3">
 
                     {{-- AIRA CHARACTER --}}
-                    <div
-                        class="flex h-64 w-64 items-center justify-center sm:h-80 sm:w-80 md:h-96 md:w-96 lg:h-108 lg:w-full">
+                    <div class="relative flex h-64 w-64 items-center justify-center overflow-hidden rounded-4xl border border-[#6F4E37]/20 bg-[#849753] p-4 shadow-lg sm:h-80 sm:w-80 md:h-96 md:w-96 lg:h-108 lg:w-full"
+                        style="background-image: url('{{ asset('images/background.png') }}');">
+
                         <img id="aira-character" src="{{ asset('images/aira/idel1.gif') }}"
                             data-idle="{{ asset('images/aira/idel1.gif') }}"
                             data-typing="{{ asset('images/aira/looking.gif') }}"
                             data-listening="{{ asset('images/aira/listening1.gif') }}"
                             data-talking="{{ asset('images/aira/talking1.gif') }}" alt="Aira, your Padayon AI assistant"
-                            class="h-full w-full object-contain drop-shadow-sm">
+                            class="h-full w-full object-contain drop-shadow-md">
                     </div>
 
                     {{-- AIRA INTRODUCTION --}}
                     <div
-                        class="mb-3 inline-flex items-center gap-2 rounded-full border border-[#849753]/20 bg-white/80 px-3 py-1 shadow-sm">
-                        <span class="h-2 w-2 rounded-full bg-[#849753]"></span>
-                        <span class="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#718442]">
+                        class="inline-flex items-center gap-2 rounded-2xl border border-[#849753]/25 bg-[#F4EDDB] px-6 py-3 shadow-md">
+
+                        <span class="h-2.5 w-2.5 rounded-full bg-[#849753]"></span>
+
+                        <span class="text-xs font-semibold uppercase tracking-[0.15em] text-[#718442]">
                             Your AI Assistant
                         </span>
+
                     </div>
 
                 </div>

@@ -17,7 +17,7 @@
             {
                 category: 'appointments',
                 question: 'Why is my appointment still pending?',
-                answer: 'Your appointment may need further processing. For Pay at Counter bookings, wait for the center to process your appointment. For GCash, check your payment status and booking details before trying again.'
+                answer: 'Your appointment may need further processing. For Pay at Counter bookings, attend first to process your appointment. For GCash, check your payment status and booking details before trying again.'
             },
             {
                 category: 'appointments',
@@ -42,7 +42,7 @@
             {
                 category: 'payments',
                 question: 'What should I do if my GCash payment fails?',
-                answer: 'Check the payment status in your account first. Avoid repeatedly paying for the same appointment. If the payment remains unclear, contact the center for assistance.'
+                answer: 'Check the payment status in your My Payments first. Avoid repeatedly paying for the same appointment. If the payment remains unclear, contact the center for assistance.'
             },
             {
                 category: 'payments',

@@ -1097,10 +1097,6 @@
                                 <h3 class="font-bold text-gray-800">
                                     Choose Your Replacement Therapist
                                 </h3>
-
-                                <p class="mt-1 text-sm text-gray-500">
-                                    Please select one of the available therapists assigned to your appointment week.
-                                </p>
                             </div>
 
                             {{-- ERROR MESSAGE --}}
