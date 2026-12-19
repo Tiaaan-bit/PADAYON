@@ -499,6 +499,7 @@
                                 </label>
 
                                 <input type="text" name="name" x-model="editForm.name" required maxlength="255"
+                                    oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')"
                                     class="w-full rounded-xl border border-gray-300 px-4 py-3
                                 focus:border-[#849753] focus:ring-[#849753]">
 
@@ -530,6 +531,13 @@
 
                                 <input type="tel" name="phone" x-model="editForm.phone" maxlength="20"
                                     placeholder="09XX XXX XXXX"
+                                    oninput="
+    this.value = this.value.replace(/\D/g, '').slice(0, 11);
+    if (this.value.length > 0 && !this.value.startsWith('09')) {
+        this.value = '09' + this.value.replace(/^0?9?/, '');
+        this.value = this.value.slice(0, 11);
+    }
+"
                                     class="w-full rounded-xl border border-gray-300 px-4 py-3
                                 focus:border-[#849753] focus:ring-[#849753]">
 

@@ -28,16 +28,13 @@ class EmailVerificationService
         $user
             ->forceFill([
                 'email_verified_at' => now(),
-
-                // Preserve admin reactivation rules.
-                'status' => $user->requires_admin_reactivation ? UserStatus::PENDING : UserStatus::ACTIVE,
-
+                'status' => UserStatus::ACTIVE,
+                'requires_admin_reactivation' => false,
                 'email_verification_code' => null,
                 'email_verification_code_expires_at' => null,
             ])
             ->save();
 
-        // Explicitly dispatch Laravel's verification event.
         event(new Verified($user));
 
         return true;

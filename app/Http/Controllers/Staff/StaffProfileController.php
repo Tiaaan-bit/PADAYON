@@ -16,7 +16,7 @@ class StaffProfileController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user instanceof User) {
+        if (!$user instanceof User) {
             abort(403);
         }
 
@@ -27,35 +27,49 @@ class StaffProfileController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user instanceof User) {
+        if (!$user instanceof User) {
             abort(403);
         }
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['required', 'string', 'max:11', 'unique:users','min:10'],
+            'name' => ['sometimes', 'required', 'string', 'max:255', 'regex:/^[\p{L}\s\'-]+$/u'],
+
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+
+            'phone' => ['sometimes', 'required', 'string', 'starts_with:09', 'digits_between:10,11', Rule::unique('users', 'phone')->ignore($user->id)],
         ]);
 
-        $user->update([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-        ]);
+        // Update only the submitted field.
+        if (array_key_exists('name', $validated)) {
+            $user->name = $validated['name'];
+        }
 
-        return back()->with('success', 'Profile updated successfully.');
+        if (array_key_exists('email', $validated)) {
+            if ($user->email !== $validated['email']) {
+                $user->email = $validated['email'];
+                $user->email_verified_at = null;
+            }
+        }
+
+        if (array_key_exists('phone', $validated)) {
+            $user->phone = $validated['phone'];
+        }
+
+        $user->save();
+
+        return back()->with('success', 'Profile information updated successfully.');
     }
 
     public function updatePassword(Request $request)
     {
         $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->symbols(), 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', Password::min(8)->mixedCase()->symbols()],
         ]);
 
         $user = Auth::user();
 
-        if (! $user instanceof User) {
+        if (!$user instanceof User) {
             abort(403);
         }
 

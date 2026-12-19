@@ -20,7 +20,7 @@ class UpdateUserRequest extends FormRequest
 
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->route('user')?->id)],
 
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => ['nullable', 'string', 'starts_with:09', 'digits_between:10,11', Rule::unique('users', 'phone')->ignore($this->route('user')?->id)],
 
             'password' => ['nullable', 'confirmed', Password::min(8)->mixedCase()->symbols()],
         ];

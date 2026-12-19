@@ -315,7 +315,7 @@ class AdminQuickBookController extends Controller
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s\'-]+$/u'],
 
-            'phone' => ['required', 'string', 'max:11', 'unique:users', 'min:10'],
+            'phone' => ['nullable', 'string', 'starts_with:09', 'digits_between:10,11', 'unique:users'],
 
             'email' => ['nullable', 'string', 'email', 'max:255', 'unique:users'],
 

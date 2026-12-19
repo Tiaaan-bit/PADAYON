@@ -62,6 +62,7 @@
                                     <input type="text" id="customer_name" name="customer_name"
                                         value="{{ old('customer_name') }}" required maxlength="255"
                                         placeholder="Enter customer name"
+                                        oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')"
                                         class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
 
                                     @error('customer_name')
@@ -77,10 +78,20 @@
 
                                     <label for="phone" class="mb-2 block text-sm font-semibold text-gray-700">
                                         Phone Number
+                                        <span class="text-xs font-normal text-gray-400">
+                                            (optional)
+                                        </span>
                                     </label>
 
-                                    <input type="text" id="phone" name="phone" value="{{ old('phone') }}" required
+                                    <input type="text" id="phone" name="phone" value="{{ old('phone') }}"
                                         maxlength="20" placeholder="09XXXXXXXXX"
+                                        oninput="
+    this.value = this.value.replace(/\D/g, '').slice(0, 11);
+    if (this.value.length > 0 && !this.value.startsWith('09')) {
+        this.value = '09' + this.value.replace(/^0?9?/, '');
+        this.value = this.value.slice(0, 11);
+    }
+"
                                         class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#849753] focus:ring-2 focus:ring-[#849753]/20">
 
                                     @error('phone')
