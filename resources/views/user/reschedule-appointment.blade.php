@@ -50,13 +50,6 @@
 
                         <div class="flex items-center justify-between mb-3">
 
-                            <div>
-
-                                <p class="text-sm font-bold text-gray-800 mt-1">
-                                    Step <span x-text="currentStep"></span> of 3
-                                </p>
-                            </div>
-
                             <span class="text-xs font-semibold text-[#849753]" x-text="stepTitle">
                             </span>
 
@@ -109,19 +102,10 @@
 
                             <div class="flex items-center gap-3 mb-5">
 
-                                <span
-                                    class="flex items-center justify-center w-10 h-10 rounded-xl bg-[#F4EDDB] text-[#849753]">
-                                    <i class="fas fa-calendar-alt"></i>
-                                </span>
-
                                 <div>
                                     <h4 class="font-bold text-gray-800">
                                         Choose Appointment Date
                                     </h4>
-
-                                    <p class="text-xs text-gray-500 mt-1">
-                                        Select your preferred new appointment date.
-                                    </p>
                                 </div>
 
                             </div>
@@ -192,19 +176,10 @@
 
                             <div class="flex items-center gap-3 mb-5">
 
-                                <span
-                                    class="flex items-center justify-center w-10 h-10 rounded-xl bg-[#F4EDDB] text-[#849753]">
-                                    <i class="fas fa-user-check"></i>
-                                </span>
-
                                 <div>
                                     <h4 class="font-bold text-gray-800">
                                         Choose Assigned Therapist
                                     </h4>
-
-                                    <p class="text-xs text-gray-500 mt-1">
-                                        Select a therapist assigned to your chosen week.
-                                    </p>
                                 </div>
 
                             </div>
@@ -348,20 +323,10 @@
                         <section x-show="currentStep === 3" x-cloak>
 
                             <div class="flex items-center gap-3 mb-5">
-
-                                <span
-                                    class="flex items-center justify-center w-10 h-10 rounded-xl bg-[#F4EDDB] text-[#849753]">
-                                    <i class="fas fa-clock"></i>
-                                </span>
-
                                 <div>
                                     <h4 class="font-bold text-gray-800">
                                         Choose Available Schedule
                                     </h4>
-
-                                    <p class="text-xs text-gray-500 mt-1">
-                                        Select an available time for your appointment.
-                                    </p>
                                 </div>
 
                             </div>

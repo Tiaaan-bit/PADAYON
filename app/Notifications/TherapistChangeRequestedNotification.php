@@ -37,17 +37,59 @@ class TherapistChangeRequestedNotification extends Notification implements Shoul
 
     public function toArray(object $notifiable): array
     {
-        $this->appointment->loadMissing(['service', 'therapist']);
+        $this->appointment->loadMissing([
+            'service',
+            'therapist',
+            'addOn',
+        ]);
+
+        $service = $this->appointment->service;
+
+        // Calculate appointment end time using service duration.
+        $endTime = 'N/A';
+
+        if (
+            $this->appointment->appointment_time &&
+            $service?->duration_minutes
+        ) {
+            $endTime = Carbon::parse(
+                $this->appointment->appointment_time
+            )
+                ->addMinutes((int) $service->duration_minutes)
+                ->format('h:i A');
+        }
 
         return [
             'title' => 'Therapist Change Requested',
+
             'message' => 'Your assigned therapist needs to be changed. Please select a replacement therapist.',
+
             'appointment_id' => $this->appointment->id,
+
             'reason' => $this->appointment->therapist_change_reason,
+
+            // Therapist
+            'therapist' => $this->appointment->therapist?->name ?? 'N/A',
             'current_therapist' => $this->appointment->therapist?->name ?? 'N/A',
-            'service' => $this->appointment->service?->name ?? 'N/A',
-            'date' => $this->appointment->appointment_date ? Carbon::parse($this->appointment->appointment_date)->format('F d, Y') : 'N/A',
-            'time' => $this->appointment->appointment_time ? Carbon::parse($this->appointment->appointment_time)->format('h:i A') : 'N/A',
+
+            // Service
+            'service' => $service?->name ?? 'N/A',
+            'description' => $service?->description ?? 'N/A',
+
+            // Appointment schedule
+            'date' => $this->appointment->appointment_date
+                ? Carbon::parse($this->appointment->appointment_date)->format('F d, Y')
+                : 'N/A',
+
+            'time' => $this->appointment->appointment_time
+                ? Carbon::parse($this->appointment->appointment_time)->format('h:i A')
+                : 'N/A',
+
+            'end_time' => $endTime,
+
+            // Add-on
+            'addon' => $this->appointment->addOn?->name ?? 'None',
+
             'type' => 'therapist_change_requested',
         ];
     }
