@@ -2,7 +2,6 @@
 
 namespace App\Services\Therapist;
 
-use App\Models\Services;
 use App\Models\Therapists;
 use App\Models\UsersAppointments;
 use BackedEnum;
@@ -26,12 +25,25 @@ class TherapistAppointmentService
         'sunday' => Carbon::SUNDAY,
     ];
 
+    /*
+    |--------------------------------------------------------------------------
+    | Main question context
+    |--------------------------------------------------------------------------
+    */
+
     /**
-     * Identify the therapist's request and return verified database context.
+     * Identify the therapist's appointment question
+     * and return verified database context.
+     *
+     * Supported categories:
+     * - When: Appointment dates and schedules.
+     * - Who: Customer information.
+     * - What: Appointment and service details.
      */
     public function contextForQuestion(Therapists $therapist, string $question): ?array
     {
         $question = $this->normalizeQuestionLanguage($question);
+
         $question = preg_replace('/[^\p{L}\p{N}\s:\/-]/u', ' ', $question) ?? $question;
 
         $question = preg_replace('/\s+/u', ' ', $question) ?? $question;
@@ -39,6 +51,13 @@ class TherapistAppointmentService
         if ($question === '') {
             return null;
         }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Later today
+        |--------------------------------------------------------------------------
+        */
+
         if (preg_match('/\blater today\b/u', $question)) {
             return $this->getAppointmentsLaterToday($therapist);
         }
@@ -50,9 +69,10 @@ class TherapistAppointmentService
         */
 
         $hasExplicitDate = $this->extractSpecificDate($question) !== null;
-        $hasMonthName = (bool) preg_match('/\b(january|february|march|april|may|june|july|august|' . 'september|october|november|december)\b/u', $question);
 
-        $isMonthlyQuestion = (bool) preg_match('/\b(this month|monthly|month schedule|monthly schedule|' . 'monthly appointments|appointments this month|' . 'appointments for this month|bookings this month|' . 'bookings for this month|my month schedule|' . 'my monthly schedule|rest of the month|' . 'remaining days this month|next month|appointments next month|' . 'appointments for next month|bookings next month|' . 'schedule this month|schedule for this month|' . 'schedule next month|schedule for next month|' . 'how many.*this month|how many.*next month|' . 'how busy.*this month|how busy.*next month|' . 'clients this month|clients next month|' . 'who are my clients this month|' . 'who are my clients next month)\b/u', $question);
+        $hasMonthName = (bool) preg_match('/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/u', $question);
+
+        $isMonthlyQuestion = (bool) preg_match('/\b(this month|monthly|month schedule|monthly schedule|' . 'monthly appointments|appointments this month|' . 'appointments for this month|bookings this month|' . 'bookings for this month|my month schedule|' . 'my monthly schedule|rest of the month|' . 'remaining days this month|next month|appointments next month|' . 'appointments for next month|bookings next month|' . 'schedule this month|schedule for this month|' . 'schedule next month|schedule for next month)\b/u', $question);
 
         if ($isMonthlyQuestion || ($hasMonthName && !$hasExplicitDate)) {
             $month = $this->extractMonth($question);
@@ -74,16 +94,12 @@ class TherapistAppointmentService
                 return $this->getAppointmentsByStatus($therapist, $status, $start, $end);
             }
 
-            if ($this->isWorkloadQuestion($question)) {
-                return $this->getWorkloadForRange($therapist, $start, $end, 'monthly_workload', $month->format('F Y'));
-            }
-
             return $this->getMonthContext($therapist, $month);
         }
 
         /*
         |--------------------------------------------------------------------------
-        | Status questions with date or period filters
+        | Appointment status questions
         |--------------------------------------------------------------------------
         */
 
@@ -117,53 +133,9 @@ class TherapistAppointmentService
 
         /*
         |--------------------------------------------------------------------------
-        | Service catalog questions
+        | Specific date and time period
         |--------------------------------------------------------------------------
         */
-
-        if ($this->isServiceCatalogQuestion($question)) {
-            return $this->getServiceCatalogContext($question);
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Free-time questions
-        |--------------------------------------------------------------------------
-        */
-
-        if ($this->isFreeTimeQuestion($question)) {
-            $range = $this->extractDateRange($question);
-
-            if ($range !== null) {
-                return $this->getFreeTimeForRange($therapist, $range['start'], $range['end']);
-            }
-
-            $date = $this->extractSpecificDate($question) ?? Carbon::now(self::TIMEZONE)->startOfDay();
-
-            return $this->getFreeTimeContext($therapist, $date->toDateString());
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Workload questions
-        |--------------------------------------------------------------------------
-        */
-
-        if ($this->isWorkloadQuestion($question)) {
-            $range = $this->extractDateRange($question);
-
-            if ($range !== null) {
-                return $this->getWorkloadForRange($therapist, $range['start'], $range['end'], $range['query']);
-            }
-
-            return $this->getWorkloadContext($therapist);
-        }
-
-        /*
-|--------------------------------------------------------------------------
-| Specific dates, weekdays, and time periods
-|--------------------------------------------------------------------------
-*/
 
         $specificDate = $this->extractSpecificDate($question);
 
@@ -175,13 +147,19 @@ class TherapistAppointmentService
             return $this->getAppointmentsForTimePeriod($therapist, $date->toDateString(), $timePeriod['start'], $timePeriod['end'], $timePeriod['period']);
         }
 
+        /*
+        |--------------------------------------------------------------------------
+        | Specific date
+        |--------------------------------------------------------------------------
+        */
+
         if ($specificDate !== null) {
             return $this->getAppointmentsForDate($therapist, $specificDate->toDateString());
         }
 
         /*
         |--------------------------------------------------------------------------
-        | Weekly schedules
+        | Weekly appointments
         |--------------------------------------------------------------------------
         */
 
@@ -209,12 +187,18 @@ class TherapistAppointmentService
         |--------------------------------------------------------------------------
         */
 
-        if (preg_match('/\b(today|todays|tonight|this day)\b/u', $question) || preg_match('/\b(who am i seeing|what do i have|am i working|' . 'am i busy|how many do i have|do i have any|' . 'how many appointments|how many clients|' . 'how many bookings|what is my schedule|' . 'whats my schedule)\b/u', $question) || preg_match('/^(my )?(schedule|appointments|bookings|clients|' . 'customers|sessions)( today)?$/u', $question)) {
+        if (preg_match('/\b(today|todays|tonight|this day)\b/u', $question) || preg_match('/\b(who am i seeing|what do i have|' . 'how many do i have|do i have any|' . 'how many appointments|how many clients|' . 'how many bookings|what is my schedule|' . 'whats my schedule)\b/u', $question) || preg_match('/^(my )?(schedule|appointments|bookings|clients|' . 'customers|sessions)( today)?$/u', $question)) {
             return $this->getTodayContext($therapist);
         }
 
         return null;
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Conversation follow-ups
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Resolve appointment context using the current question
@@ -230,14 +214,13 @@ class TherapistAppointmentService
 
         $latestQuestion = $userMessages[array_key_last($userMessages)];
 
-        // An explicit date or period in the latest question takes priority.
         if ($this->hasDateReference($latestQuestion) || !$this->isFollowUpQuestion($latestQuestion) || count($userMessages) < 2) {
             return $this->contextForQuestion($therapist, $latestQuestion);
         }
 
         /*
          * Include up to three previous user questions.
-         * This allows multiple consecutive follow-ups to retain context.
+         * This allows consecutive follow-up questions.
          */
         $previousQuestions = array_slice($userMessages, -4, 3);
 
@@ -247,23 +230,25 @@ class TherapistAppointmentService
     }
 
     /**
-     * Determine whether the question contains an explicit date or period.
+     * Determine whether a question contains an explicit date or period.
      */
     private function hasDateReference(string $question): bool
     {
         $question = $this->normalizeQuestionLanguage($question);
+
         $question = mb_strtolower(trim($question));
+
         return $this->extractSpecificDate($question) !== null || $this->extractDateRange($question) !== null || (bool) preg_match('/\b(today|tomorrow|tomorrows|tonight|yesterday|' . 'this day|next day|this week|next week|last week|' . 'this month|next month|last month|monthly|weekly|' . 'january|february|march|april|may|june|july|august|' . 'september|october|november|december)\b/u', $question);
     }
 
     /**
-     * Recognize short follow-up questions that need previous context.
+     * Recognize short follow-up questions.
      */
     private function isFollowUpQuestion(string $question): bool
     {
         $question = mb_strtolower(trim($question));
 
-        return (bool) preg_match('/\b(what about|how about|and what|and who|and how|' . 'who else|what else|how many|which ones|list them|' . 'show them|tell me more|more details|sino naman|' . 'ano naman|ilan naman|paano naman|sino pa|' . 'ano pa|alin dito)\b/u', $question);
+        return (bool) preg_match('/\b(what about|how about|and what|and who|and how|' . 'who else|what else|how many|which ones|list them|' . 'show them|tell me more|more details|sino naman|' . 'ano naman|ilan naman|paano naman|sino pa|' . 'ano pa|alin dito|how long|what time|who is that)\b/u', $question);
     }
 
     /*
@@ -352,6 +337,7 @@ class TherapistAppointmentService
 
         return $this->getAppointmentsForRange($therapist, $day->toDateString(), $day->toDateString(), 'specific_date', $day->format('l, F j, Y'));
     }
+
     public function getAppointmentsLaterToday(Therapists $therapist): array
     {
         $now = Carbon::now(self::TIMEZONE);
@@ -421,6 +407,7 @@ class TherapistAppointmentService
     public function getAppointmentsByStatus(Therapists $therapist, string $status, ?string $startDate = null, ?string $endDate = null): array
     {
         $now = Carbon::now(self::TIMEZONE);
+
         $databaseStatus = $this->databaseStatusValue($status);
 
         $query = $this->baseQuery($therapist)->where('status', $databaseStatus);
@@ -481,251 +468,6 @@ class TherapistAppointmentService
 
     /*
     |--------------------------------------------------------------------------
-    | Workload analytics
-    |--------------------------------------------------------------------------
-    */
-
-    public function getWorkloadContext(Therapists $therapist): array
-    {
-        $now = Carbon::now(self::TIMEZONE);
-
-        $start = $now->copy()->startOfWeek(Carbon::MONDAY);
-        $end = $now->copy()->endOfWeek(Carbon::SUNDAY);
-
-        return $this->getWorkloadForRange($therapist, $start->toDateString(), $end->toDateString(), 'workload');
-    }
-
-    public function getWorkloadForRange(Therapists $therapist, string $startDate, string $endDate, string $query = 'workload', ?string $label = null): array
-    {
-        $start = Carbon::parse($startDate, self::TIMEZONE)->startOfDay();
-        $end = Carbon::parse($endDate, self::TIMEZONE)->startOfDay();
-
-        $records = $this->appointmentsBetween($therapist, $start->toDateString(), $end->toDateString());
-
-        $scheduledRecords = array_values(array_filter($records, fn(array $record): bool => !in_array($this->normalizeStatus($record['status'] ?? 'unknown'), self::EXCLUDED_STATUSES, true)));
-
-        $dailyCounts = [];
-
-        // Include days with zero appointments as well.
-        for ($day = $start->copy(); $day->lessThanOrEqualTo($end); $day->addDay()) {
-            $date = $day->toDateString();
-
-            $dailyCounts[$date] = [
-                'date' => $date,
-                'day' => $day->format('l'),
-                'appointments' => 0,
-            ];
-        }
-
-        foreach ($scheduledRecords as $record) {
-            $date = $record['date_iso'] ?? null;
-
-            if ($date !== null && isset($dailyCounts[$date])) {
-                $dailyCounts[$date]['appointments']++;
-            }
-        }
-
-        $days = array_values($dailyCounts);
-
-        usort($days, fn(array $a, array $b) => $b['appointments'] <=> $a['appointments']);
-
-        $highest = $days[0]['appointments'] ?? 0;
-
-        $busiestDays = $highest > 0 ? array_values(array_filter($days, fn(array $day) => $day['appointments'] === $highest)) : [];
-
-        $lowest = $days ? min(array_column($days, 'appointments')) : 0;
-
-        $leastBusyDays = array_values(array_filter($days, fn(array $day) => $day['appointments'] === $lowest));
-
-        return [
-            'query' => $query,
-            'label' => $label,
-            'date_range' => [
-                'start' => $start->toDateString(),
-                'end' => $end->toDateString(),
-            ],
-            'timezone' => self::TIMEZONE,
-            'total_appointments' => count($scheduledRecords),
-            'days_in_period' => count($days),
-            'days_with_appointments' => count(array_filter($days, fn(array $day) => $day['appointments'] > 0)),
-            'busiest_day_count' => $highest,
-            'busiest_days' => $busiestDays,
-            'least_busy_day_count' => $lowest,
-            'least_busy_days' => $leastBusyDays,
-            'daily_counts' => $days,
-            'status_counts' => $this->summarizeAppointments($records)['status_counts'],
-            'note' => 'Workload totals exclude cancelled, rejected, failed, and no-show appointments.',
-        ];
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Free-time gaps
-    |--------------------------------------------------------------------------
-    */
-
-    private function isFreeTimeQuestion(string $question): bool
-    {
-        return (bool) preg_match('/\b(free time|free slot|free slots|gaps between|' . 'available time|when am i free|when am i available|' . 'am i free|do i have free time|any free time|' . 'any openings|open slot|open slots)\b/u', $question);
-    }
-
-    public function getFreeTimeContext(Therapists $therapist, string $date): array
-    {
-        $day = Carbon::parse($date, self::TIMEZONE)->startOfDay();
-
-        $appointments = $this->baseQuery($therapist)->whereDate('appointment_date', $day->toDateString())->whereNotIn('status', self::EXCLUDED_STATUSES)->orderBy('appointment_time')->get()->map(fn(UsersAppointments $appointment) => $this->formatAppointment($appointment))->filter(fn(array $record) => !empty($record['start_time']) && !empty($record['end_time']) && $record['start_time'] !== 'Time not specified')->values()->all();
-
-        $gaps = $this->calculateGaps($appointments, $day);
-
-        return [
-            'query' => 'free_time_gaps',
-            'date' => $day->format('l, F j, Y'),
-            'date_range' => [
-                'start' => $day->toDateString(),
-                'end' => $day->toDateString(),
-            ],
-            'timezone' => self::TIMEZONE,
-            'total_appointments' => count($appointments),
-            'total_gaps' => count($gaps),
-            'free_time_gaps' => $gaps,
-            'note' => 'These are gaps between scheduled appointments, not guaranteed availability outside working hours.',
-        ];
-    }
-
-    public function getFreeTimeForRange(Therapists $therapist, string $startDate, string $endDate): array
-    {
-        $start = Carbon::parse($startDate, self::TIMEZONE)->startOfDay();
-        $end = Carbon::parse($endDate, self::TIMEZONE)->startOfDay();
-
-        $days = [];
-        $totalAppointments = 0;
-        $totalGaps = 0;
-
-        for ($day = $start->copy(); $day->lessThanOrEqualTo($end); $day->addDay()) {
-            $context = $this->getFreeTimeContext($therapist, $day->toDateString());
-
-            $days[] = [
-                'date' => $day->toDateString(),
-                'day' => $day->format('l'),
-                'total_appointments' => $context['total_appointments'],
-                'total_gaps' => $context['total_gaps'],
-                'free_time_gaps' => $context['free_time_gaps'],
-            ];
-
-            $totalAppointments += $context['total_appointments'];
-            $totalGaps += $context['total_gaps'];
-        }
-
-        return [
-            'query' => 'free_time_range',
-            'date_range' => [
-                'start' => $start->toDateString(),
-                'end' => $end->toDateString(),
-            ],
-            'timezone' => self::TIMEZONE,
-            'total_appointments' => $totalAppointments,
-            'total_gaps' => $totalGaps,
-            'days' => $days,
-            'note' => 'These are gaps between scheduled appointments, not guaranteed availability outside working hours.',
-        ];
-    }
-
-    private function calculateGaps(array $appointments, Carbon $day): array
-    {
-        $gaps = [];
-        $previousEnd = null;
-
-        foreach ($appointments as $appointment) {
-            $start = Carbon::parse($day->toDateString() . ' ' . $appointment['start_time'], self::TIMEZONE);
-
-            $end = Carbon::parse($day->toDateString() . ' ' . $appointment['end_time'], self::TIMEZONE);
-
-            if ($end->lessThanOrEqualTo($start)) {
-                $end->addDay();
-            }
-
-            if ($previousEnd !== null && $start->greaterThan($previousEnd)) {
-                $minutes = (int) $previousEnd->diffInMinutes($start);
-
-                $gaps[] = [
-                    'start_time' => $previousEnd->format('g:i A'),
-                    'end_time' => $start->format('g:i A'),
-                    'duration_minutes' => $minutes,
-                    'duration' => $this->formatDuration($minutes),
-                ];
-            }
-
-            if ($previousEnd === null || $end->greaterThan($previousEnd)) {
-                $previousEnd = $end;
-            }
-        }
-
-        return $gaps;
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Service catalog
-    |--------------------------------------------------------------------------
-    */
-
-    private function isServiceCatalogQuestion(string $question): bool
-    {
-        return (bool) preg_match('/\b(what services|which services|list.*services|' . 'available services|massage services|service catalog|' . 'services offered|tell me about.*service|' . 'describe.*service|service description|service details|' . 'how long is.*massage|how long does.*massage|' . 'duration of.*massage|price of.*massage|' . 'cost of.*massage|how much is.*massage|' . 'how much does.*massage|what is.*massage|' . 'what does.*massage include|massage duration|' . 'service duration|service price)\b/u', $question);
-    }
-
-    public function getServiceCatalogContext(string $question): array
-    {
-        $query = Services::query();
-
-        $searchTerms = $this->extractServiceSearchTerms($question);
-
-        if ($searchTerms !== []) {
-            $query->where(function (Builder $builder) use ($searchTerms) {
-                foreach ($searchTerms as $term) {
-                    $builder->orWhere('name', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%");
-                }
-            });
-        }
-
-        $services = $query
-            ->orderBy('name')
-            ->limit(30)
-            ->get(['id', 'name', 'description', 'duration_minutes', 'price', 'status']);
-
-        $records = $services
-            ->map(
-                fn(Services $service) => [
-                    'name' => $service->name,
-                    'description' => $service->description,
-                    'duration_minutes' => $service->duration_minutes,
-                    'duration' => $service->duration_minutes !== null ? $this->formatDuration((int) $service->duration_minutes) : null,
-                    'price' => $service->price,
-                    'status' => $service->status,
-                ],
-            )
-            ->all();
-
-        return [
-            'query' => 'service_catalog',
-            'search_terms' => $searchTerms,
-            'total_services' => count($records),
-            'services' => $records,
-            'note' => 'Use only the service records supplied here. Do not assume a service is bookable based only on its name.',
-        ];
-    }
-
-    private function extractServiceSearchTerms(string $question): array
-    {
-        $question = preg_replace('/\b(what|which|are|is|the|a|an|about|tell|me|list|show|' . 'all|available|offered|services|service|catalog|massage|' . 'how|long|does|do|duration|take|takes|price|cost|much|' . 'include|includes|describe|description|details|of|for|' . 'we|you|have|offer|can|i|get|please|and|my|your)\b/u', ' ', $question) ?? $question;
-
-        $terms = preg_split('/\s+/u', trim($question)) ?: [];
-
-        return array_values(array_unique(array_filter($terms, fn(string $term) => mb_strlen($term) >= 3)));
-    }
-
-    /*
-    |--------------------------------------------------------------------------
     | Next appointment
     |--------------------------------------------------------------------------
     */
@@ -733,6 +475,7 @@ class TherapistAppointmentService
     public function getNextAppointmentContext(Therapists $therapist): array
     {
         $now = Carbon::now(self::TIMEZONE);
+
         $today = $now->toDateString();
 
         $appointment = $this->baseQuery($therapist)
@@ -770,6 +513,7 @@ class TherapistAppointmentService
 
         if (preg_match('/\b(last week|previous week)\b/u', $question)) {
             $start = $now->copy()->subWeek()->startOfWeek(Carbon::MONDAY);
+
             $end = $start->copy()->endOfWeek(Carbon::SUNDAY);
 
             return $this->dateRange($start, $end, 'last_week');
@@ -777,6 +521,7 @@ class TherapistAppointmentService
 
         if (preg_match('/\b(next week)\b/u', $question)) {
             $start = $now->copy()->addWeek()->startOfWeek(Carbon::MONDAY);
+
             $end = $start->copy()->endOfWeek(Carbon::SUNDAY);
 
             return $this->dateRange($start, $end, 'next_week');
@@ -791,6 +536,7 @@ class TherapistAppointmentService
 
         if (preg_match('/\b(last month|previous month)\b/u', $question)) {
             $start = $now->copy()->subMonthNoOverflow()->startOfMonth();
+
             $end = $start->copy()->endOfMonth();
 
             return $this->dateRange($start, $end, 'last_month');
@@ -798,6 +544,7 @@ class TherapistAppointmentService
 
         if (preg_match('/\b(next month)\b/u', $question)) {
             $start = $now->copy()->addMonthNoOverflow()->startOfMonth();
+
             $end = $start->copy()->endOfMonth();
 
             return $this->dateRange($start, $end, 'next_month');
@@ -845,7 +592,10 @@ class TherapistAppointmentService
     {
         $now = Carbon::now(self::TIMEZONE);
 
-        // Relative day words.
+        /*
+         * Relative dates.
+         */
+
         if (preg_match('/\b(today|todays|tonight|this day)\b/u', $question)) {
             return $now->copy()->startOfDay();
         }
@@ -854,7 +604,10 @@ class TherapistAppointmentService
             return $now->copy()->addDay()->startOfDay();
         }
 
-        // "This Friday" means Friday in the current Monday-Sunday week.
+        /*
+         * This Monday / Next Friday.
+         */
+
         if (preg_match('/\b(this|next)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/u', $question, $matches)) {
             $date = $now->copy()->startOfWeek(Carbon::MONDAY);
 
@@ -865,13 +618,21 @@ class TherapistAppointmentService
             return $date->addDays(self::WEEKDAYS[$matches[2]] - Carbon::MONDAY)->startOfDay();
         }
 
-        // A bare weekday means its next occurrence, including today.
+        /*
+         * A bare weekday means its next occurrence, including today.
+         */
+
         if (preg_match('/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/u', $question, $matches)) {
             $weekday = self::WEEKDAYS[$matches[1]];
+
             $daysAhead = ($weekday - $now->dayOfWeekIso + 7) % 7;
 
             return $now->copy()->startOfDay()->addDays($daysAhead);
         }
+
+        /*
+         * Explicit date formats.
+         */
 
         $patterns = ['/\b(\d{4}-\d{2}-\d{2})\b/u', '/\b(\d{1,2}\/\d{1,2}\/\d{2,4})\b/u', '/\b((?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:,?\s+\d{4})?)\b/u', '/\b(\d{1,2}\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)(?:\s+\d{4})?)\b/u'];
 
@@ -883,7 +644,6 @@ class TherapistAppointmentService
             try {
                 $date = Carbon::parse($matches[1], self::TIMEZONE);
 
-                // Reject dates that Carbon silently normalizes, such as February 31.
                 if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $matches[1]) && $date->format('Y-m-d') !== $matches[1]) {
                     return null;
                 }
@@ -897,9 +657,15 @@ class TherapistAppointmentService
         return null;
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tagalog and English question normalization
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Normalize common Tagalog expressions into English
-     * so the existing appointment detection can understand them.
+     * so appointment detection can understand them.
      */
     private function normalizeQuestionLanguage(string $question): string
     {
@@ -909,19 +675,16 @@ class TherapistAppointmentService
             // Monthly periods.
             'sa susunod na buwan' => 'next month',
             'susunod na buwan' => 'next month',
-            'ngayong buwan' => 'this month',
-            'buwan na ito' => 'this month',
+            'ngayon buwan' => 'this month',
             'nakaraang buwan' => 'last month',
 
             // Weekly periods.
-            'sa linggong ito' => 'this week',
-            'linggong ito' => 'this week',
-            'susunod na linggo' => 'next week',
+            'ngayon linggong' => 'this week',
+            'sa susunod na linggo' => 'next week',
             'nakaraang linggo' => 'last week',
 
             // Relative dates.
-            'ngayong araw' => 'today',
-            'araw na ito' => 'today',
+            'ngayon araw' => 'today',
             'sa susunod na araw' => 'tomorrow',
 
             // Next appointment questions.
@@ -945,9 +708,7 @@ class TherapistAppointmentService
             'huwebes' => 'thursday',
             'biyernes' => 'friday',
             'sabado' => 'saturday',
-
-            // Sunday when used as a day.
-            'sa linggo' => 'on sunday',
+            'linggo' => 'sunday',
 
             // Relative days.
             'ngayon' => 'today',
@@ -976,19 +737,19 @@ class TherapistAppointmentService
 
     /*
     |--------------------------------------------------------------------------
-    | Intent helpers
+    | Time period detection
     |--------------------------------------------------------------------------
     */
 
-    /**
-     * Detect a requested time period within a day.
-     */
     private function detectTimePeriod(string $question): ?array
     {
         $patterns = [
             'morning' => ['/\b(morning|this morning|mamayang umaga|sa umaga)\b/u', 'start' => '05:00:00', 'end' => '11:59:59'],
+
             'afternoon' => ['/\b(afternoon|this afternoon|mamayang hapon|sa hapon)\b/u', 'start' => '12:00:00', 'end' => '16:59:59'],
+
             'evening' => ['/\b(evening|this evening|tonight|mamayang gabi|sa gabi)\b/u', 'start' => '17:00:00', 'end' => '23:59:59'],
+
             'late_night' => ['/\b(late night|late tonight|hatinggabi)\b/u', 'start' => '00:00:00', 'end' => '04:59:59'],
         ];
 
@@ -1003,11 +764,6 @@ class TherapistAppointmentService
         }
 
         return null;
-    }
-
-    private function isWorkloadQuestion(string $question): bool
-    {
-        return (bool) preg_match('/\b(workload|busiest day|busiest|least busy|' . 'how busy|appointments per day|sessions per day|' . 'most appointments|least appointments|' . 'days with the most|days with the least)\b/u', $question);
     }
 
     /*
@@ -1048,9 +804,13 @@ class TherapistAppointmentService
         return strtolower(trim((string) $status));
     }
 
+    /**
+     * Format appointment details for the AI assistant.
+     */
     private function formatAppointment(UsersAppointments $appointment): array
     {
         $status = $this->normalizeStatus($appointment->status);
+
         $service = $appointment->service;
 
         $customerName = $appointment->user?->name ?? ($appointment->walkInCustomer?->name ?? 'Guest customer');
@@ -1059,32 +819,25 @@ class TherapistAppointmentService
 
         return [
             'customer' => $customerName,
+
             'service' => $service?->name ?? 'Service not specified',
+
             'service_description' => $service?->description,
+
             'duration_minutes' => $appointment->service_duration ?? $service?->duration_minutes,
+
             'add_on' => $appointment->addOn?->name,
+
             'date' => $date?->format('l, F j, Y'),
+
             'date_iso' => $date?->toDateString(),
+
             'start_time' => $appointment->appointment_time ? Carbon::parse($appointment->appointment_time, self::TIMEZONE)->format('g:i A') : 'Time not specified',
+
             'end_time' => $appointment->appointment_end_time ? Carbon::parse($appointment->appointment_end_time, self::TIMEZONE)->format('g:i A') : null,
+
             'status' => $status,
         ];
-    }
-
-    private function formatDuration(int $minutes): string
-    {
-        $hours = intdiv($minutes, 60);
-        $remainingMinutes = $minutes % 60;
-
-        if ($hours === 0) {
-            return "{$remainingMinutes} minutes";
-        }
-
-        if ($remainingMinutes === 0) {
-            return $hours === 1 ? '1 hour' : "{$hours} hours";
-        }
-
-        return "{$hours} hours and {$remainingMinutes} minutes";
     }
 
     /*
@@ -1093,6 +846,9 @@ class TherapistAppointmentService
     |--------------------------------------------------------------------------
     */
 
+    /**
+     * Retrieve only the current therapist's appointments.
+     */
     private function baseQuery(Therapists $therapist): Builder
     {
         return $therapist
@@ -1101,6 +857,9 @@ class TherapistAppointmentService
             ->getQuery();
     }
 
+    /**
+     * Retrieve appointments within a date range.
+     */
     private function appointmentsBetween(Therapists $therapist, string $startDate, string $endDate): array
     {
         return $this->baseQuery($therapist)
