@@ -404,13 +404,8 @@
                     therapistsUrl: @js(route('user.appointments.therapist-change.therapists', $appointment)),
                     confirmUrl: @js(route('user.appointments.therapist-change.confirm', $appointment))
                 })"
-                                                    class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 hover:bg-amber-200 transition">
-                                                    <svg class="h-5 w-5" fill="none" stroke="currentColor"
-                                                        viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M12 9v3.75m0 3.75h.008M10.29 3.86l-8.1 14.02A2 2 0 003.92 21h16.16a2 2 0 001.73-3.12l-8.1-14.02a2 2 0 00-3.42 0z" />
-                                                    </svg>
+                                                    class="relative inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-full bg-amber-100 px-3 text-xs font-medium text-amber-700 transition hover:bg-amber-200">
+                                                    Select New Therapist
                                                 </button>
                                             @endif
 
@@ -418,7 +413,6 @@
 
                                         @if ($appointment->therapist_change_status === 'pending')
                                             <p class="mt-1 text-xs font-medium text-amber-700">
-                                                Change request pending
                                             </p>
                                         @elseif ($appointment->therapist_change_status === 'completed')
                                             <p class="mt-1 text-xs font-medium text-green-700">

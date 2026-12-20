@@ -50,7 +50,7 @@
 
 
     <div x-data="appointmentWizard(
-        @js(old('service_id', '')),
+        @js(old('service_id', request()->query('service_id', ''))),
         @js(old('therapist_id', '')),
         @js(old('level', '')),
         @js(old('add_on_id', '')),
@@ -936,12 +936,12 @@
                                             viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M9 12l2 2 4-4m5.618-4.016A11.955
-                                                                                                                                                                                    11.955 0 0112 2.944a11.955
-                                                                                                                                                                                    11.955 0 01-8.618 3.04A12.02
-                                                                                                                                                                                    12.02 0 003 9c0 5.591 3.824
-                                                                                                                                                                                    10.29 9 11.622 5.176-1.332
-                                                                                                                                                                                    9-6.03 9-11.622 0-1.042-.133
-                                                                                                                                                                                    -2.052-.382-3.016z" />
+                                                                                                                                                                                                            11.955 0 0112 2.944a11.955
+                                                                                                                                                                                                            11.955 0 01-8.618 3.04A12.02
+                                                                                                                                                                                                            12.02 0 003 9c0 5.591 3.824
+                                                                                                                                                                                                            10.29 9 11.622 5.176-1.332
+                                                                                                                                                                                                            9-6.03 9-11.622 0-1.042-.133
+                                                                                                                                                                                                            -2.052-.382-3.016z" />
                                         </svg>
 
                                         <div>
@@ -1534,6 +1534,17 @@
                     | Clear the previous therapist and time selection.
                     |--------------------------------------------------------------------------
                     */
+
+                    // Restore and display the recommended service from the URL or old input.
+                    const recommendedService = this.services.find(
+                        service => String(service.id) === String(this.service_id)
+                    );
+
+                    if (recommendedService) {
+                        this.serviceFilter = recommendedService.name;
+                    } else if (this.service_id) {
+                        this.service_id = '';
+                    }
 
                     this.$watch('appointment_date', async () => {
 

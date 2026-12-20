@@ -245,6 +245,10 @@
                 let recognition = null;
                 let pendingTranscript = '';
                 let voiceRepliesEnabled = false;
+                let currentAudio = null;
+                let currentAudioUrl = null;
+                let audioRequestController = null;
+                let audioGenerating = false;
 
                 // Handle optional suggestion messages.
                 suggestionsContainer?.addEventListener('click', event => {
@@ -309,25 +313,40 @@
                 }
 
 
-                function addBookNowButton() {
-                    // Prevent duplicate buttons.
-                    if (messages.querySelector('.aira-book-now')) {
+                function addBookNowButton(serviceId) {
+                    const id = Number(serviceId);
+
+                    if (!Number.isSafeInteger(id) || id <= 0) {
+                        console.warn('Invalid recommended service ID:', serviceId);
+                        return;
+                    }
+
+                    const appointmentUrl = @json(route('user.appointments.create'));
+
+                    // Update the existing button if one is already displayed.
+                    const existingButton = messages.querySelector('.aira-book-now a');
+
+                    if (existingButton) {
+                        existingButton.href =
+                            appointmentUrl + '?service_id=' + encodeURIComponent(id);
                         return;
                     }
 
                     const container = document.createElement('div');
 
-                    container.className = 'flex justify-center aira-book-now';
+                    container.className = 'flex justify-center aira-book-now pt-2';
 
                     const button = document.createElement('a');
 
-                    button.href = @json(route('user.appointment'));
+                    button.href =
+                        appointmentUrl + '?service_id=' + encodeURIComponent(id);
 
                     button.className = `
         inline-flex items-center justify-center gap-2
-        rounded-xl bg-[#6F4E37] px-5 py-3
+        rounded-xl bg-[#6F4E37] px-6 py-3
         text-sm font-semibold text-white
-        shadow-sm transition hover:bg-[#59402e]
+        shadow-md transition duration-200
+        hover:bg-[#59402e] hover:shadow-lg
         focus:outline-none focus:ring-2
         focus:ring-[#6F4E37] focus:ring-offset-2
     `;
@@ -344,7 +363,7 @@
                 d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z"/>
         </svg>
 
-        Book Now
+        <span>Book Now</span>
     `;
 
                     container.appendChild(button);
@@ -393,11 +412,28 @@
                     micButton.title = 'Speak your message';
                 }
 
+
                 function stopAudio() {
-                    if ('speechSynthesis' in window) {
-                        window.speechSynthesis.cancel();
+                    if (audioRequestController) {
+                        audioRequestController.abort();
+                        audioRequestController = null;
                     }
+
+                    if (currentAudio) {
+                        currentAudio.pause();
+                        currentAudio.removeAttribute('src');
+                        currentAudio.load();
+                        currentAudio = null;
+                    }
+
+                    if (currentAudioUrl) {
+                        URL.revokeObjectURL(currentAudioUrl);
+                        currentAudioUrl = null;
+                    }
+
+                    audioGenerating = false;
                 }
+
 
                 function updateVoiceToggle() {
 
@@ -528,49 +564,110 @@
                     }
                 }
 
-                function speak(text) {
-                    if (!voiceRepliesEnabled || !('speechSynthesis' in window)) {
-                        setState('idle');
+
+                async function speak(text) {
+                    if (!voiceRepliesEnabled || !text?.trim()) {
                         return;
                     }
 
                     stopAudio();
 
+                    audioGenerating = true;
 
+                    const controller = new AbortController();
+                    audioRequestController = controller;
 
-                    const utterance = new SpeechSynthesisUtterance(text);
-                    utterance.lang = 'en-PH';
-                    utterance.rate = 0.95;
+                    voiceInstructions.textContent = 'Aira is preparing your voice response...';
 
-                    const voices = window.speechSynthesis.getVoices();
-
-                    const preferred =
-                        voices.find(voice =>
-                            /^en-PH$/i.test(voice.lang) &&
-                            /female|zira|samantha|aria|jenny/i.test(voice.name)
-                        ) ||
-                        voices.find(voice => /^en-PH$/i.test(voice.lang)) ||
-                        voices.find(voice =>
-                            /^en-/i.test(voice.lang) &&
-                            /female|zira|samantha|aria|jenny/i.test(voice.name)
+                    try {
+                        const response = await fetch(
+                            @json(route('user.ai.speech')), {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'audio/mpeg, application/json',
+                                    'X-CSRF-TOKEN': @json(csrf_token())
+                                },
+                                body: JSON.stringify({
+                                    text: text
+                                }),
+                                signal: controller.signal
+                            }
                         );
 
-                    if (preferred) {
-                        utterance.voice = preferred;
+                        if (!response.ok) {
+                            let errorMessage = 'Unable to generate Aira voice.';
+
+                            try {
+                                const data = await response.json();
+                                errorMessage = data.message || errorMessage;
+                            } catch (error) {
+                                // Keep the default error message.
+                            }
+
+                            throw new Error(errorMessage);
+                        }
+
+                        const blob = await response.blob();
+
+                        if (!blob.size || controller.signal.aborted) {
+                            throw new Error('Aira returned an empty audio response.');
+                        }
+
+                        if (audioRequestController !== controller) {
+                            return;
+                        }
+
+                        currentAudioUrl = URL.createObjectURL(blob);
+                        currentAudio = new Audio(currentAudioUrl);
+
+                        currentAudio.onplay = () => {
+                            setState('talking');
+                            voiceInstructions.textContent = 'Aira is speaking...';
+                        };
+
+                        currentAudio.onended = () => {
+                            stopAudio();
+                            setState('idle');
+
+                            voiceInstructions.textContent =
+                                'Aira has finished speaking. You can continue your consultation.';
+                        };
+
+                        currentAudio.onerror = () => {
+                            stopAudio();
+                            setState('idle');
+
+                            voiceInstructions.textContent =
+                                'Unable to play Aira voice. You can still read the response.';
+                        };
+
+                        await currentAudio.play();
+
+                        audioGenerating = false;
+
+                        if (audioRequestController === controller) {
+                            audioRequestController = null;
+                        }
+
+                    } catch (error) {
+                        if (error.name === 'AbortError') {
+                            return;
+                        }
+
+                        console.error('Aira ElevenLabs error:', error);
+
+                        stopAudio();
+                        setState('idle');
+
+                        voiceInstructions.textContent =
+                            'Aira voice is temporarily unavailable. Please read the chat response.';
+
+                        // Do not throw. The chat response has already been received.
                     }
-
-                    utterance.onstart = () => setState('talking');
-
-                    utterance.onend = () => {
-                        setState(recording ? 'listening' : 'idle');
-                    };
-
-                    utterance.onerror = () => {
-                        setState(recording ? 'listening' : 'idle');
-                    };
-
-                    window.speechSynthesis.speak(utterance);
                 }
+
 
 
                 async function sendMessage(raw) {
@@ -644,21 +741,15 @@
 
                         addMessage('assistant', data.reply);
 
-                        // Show Book Now only after a complete recommendation.
-                        const hasServiceRecommendation =
-                            /Recommended Massage Service/i.test(data.reply);
-
-                        const hasTherapistRecommendation =
-                            /Recommended Therapist/i.test(data.reply);
-
-                        if (hasServiceRecommendation && hasTherapistRecommendation) {
-                            addBookNowButton();
+                        // Show Book Now only when Laravel verifies an active recommended service.
+                        if (
+                            /Recommended Massage Service/i.test(data.reply) &&
+                            data.recommended_service_id
+                        ) {
+                            addBookNowButton(data.recommended_service_id);
                         }
                         if (voiceRepliesEnabled) {
-                            speak(data.reply);
-
-                            voiceInstructions.textContent =
-                                'Aira has replied. You can continue typing or use the microphone.';
+                            await speak(data.reply);
                         } else {
                             setState('idle');
 
@@ -687,7 +778,7 @@
                         newConversationButton.disabled = false;
                         clearConversationButton.disabled = false;
 
-                        if (!recording) {
+                        if (!recording && !currentAudio && !audioGenerating) {
                             setState('idle');
                         }
 
@@ -713,7 +804,7 @@
                     const currentRecognition = new Recognition();
                     recognition = currentRecognition;
 
-                    currentRecognition.lang = 'en-PH';
+                    currentRecognition.lang = 'fil-PH';
                     currentRecognition.continuous = false;
                     currentRecognition.interimResults = false;
                     currentRecognition.maxAlternatives = 1;
@@ -850,17 +941,9 @@
                 });
 
                 // Optional spoken replies.
+
                 voiceToggle.addEventListener('click', () => {
                     voiceRepliesEnabled = !voiceRepliesEnabled;
-
-                    if (voiceRepliesEnabled && !('speechSynthesis' in window)) {
-                        voiceRepliesEnabled = false;
-                        updateVoiceToggle();
-
-                        voiceInstructions.textContent =
-                            'Spoken replies are not supported in this browser.';
-                        return;
-                    }
 
                     updateVoiceToggle();
 
@@ -872,13 +955,15 @@
                         }
 
                         voiceInstructions.textContent =
-                            'Voice replies are off. Aira will respond in text.';
+                            'Voice replies are off. Aira will respond through chat only.';
+
                         return;
                     }
 
                     voiceInstructions.textContent =
-                        'Voice replies are on. Aira can now read replies aloud.';
+                        'Voice replies are enabled. Aira will speak.';
                 });
+
 
                 // Initial state.
                 micButton.disabled = !Recognition;
@@ -889,9 +974,7 @@
                     'Type a message or press the microphone to speak. Voice replies are optional.' :
                     'Type a message to chat with Aira. Voice input is not supported in this browser.';
 
-                if ('speechSynthesis' in window) {
-                    window.speechSynthesis.getVoices();
-                }
+
             }
 
             // Support regular page loads and Livewire navigation.

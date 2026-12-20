@@ -45,6 +45,11 @@ class UserAppointmentController extends Controller
 
     public function __construct(private PayMongoService $payMongo) {}
 
+    public function create()
+    {
+        return $this->index();
+    }
+
     /**
      * Determine whether bookings are closed for the selected date.
      *

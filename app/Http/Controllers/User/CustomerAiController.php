@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomerAiConversation;
 use App\Models\User;
 use App\Services\User\CustomerAiService;
+use App\Services\User\ElevenLabsService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,8 +20,7 @@ class CustomerAiController extends Controller
 
     private const MAX_CONTEXT_MESSAGES = 20;
 
-    public function __construct(private readonly CustomerAiService $ai) {}
-
+    public function __construct(private readonly CustomerAiService $ai, private readonly ElevenLabsService $elevenLabs) {}
     /**
      * Display Aira and the latest conversation.
      */
@@ -58,6 +58,51 @@ class CustomerAiController extends Controller
     }
 
     /**
+     * Generate spoken audio for an Aira response.
+     */
+    public function speech(Request $request)
+    {
+        $validated = $request->validate([
+            'text' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $user = $request->user();
+
+        if (!$user instanceof User) {
+            return response()->json(
+                [
+                    'message' => 'Please log in to use Aira.',
+                ],
+                401,
+            );
+        }
+
+        try {
+            $audio = $this->elevenLabs->generate($validated['text']);
+
+            return response($audio, 200, [
+                'Content-Type' => 'audio/mpeg',
+                'Content-Length' => (string) strlen($audio),
+                'Cache-Control' => 'no-store, private',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        } catch (Throwable $exception) {
+            Log::error('Aira speech generation failed.', [
+                'user_id' => $user->getKey(),
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+            ]);
+
+            return response()->json(
+                [
+                    'message' => 'Aira voice is temporarily unavailable. You can still read the chat response.',
+                ],
+                503,
+            );
+        }
+    }
+
+    /**
      * Send a new customer message to Aira.
      */
     public function chat(Request $request): JsonResponse
@@ -89,7 +134,7 @@ class CustomerAiController extends Controller
                 );
             }
 
-            $reply = DB::transaction(function () use ($user, $customerMessage) {
+            $result = DB::transaction(function () use ($user, $customerMessage) {
                 // Serialize requests from the same customer.
                 $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
 
@@ -129,6 +174,9 @@ class CustomerAiController extends Controller
                 // Generate Aira's reply.
                 $reply = $this->ai->reply($lockedUser, $messages);
 
+                // Resolve the recommended service using actual active database records.
+                $recommendedServiceId = $this->ai->recommendedServiceId($reply);
+
                 // Save both messages together.
                 $conversation->messages()->createMany([
                     [
@@ -146,12 +194,13 @@ class CustomerAiController extends Controller
 
                 $conversation->messages()->whereNotIn('id', $messageIdsToKeep)->delete();
 
-                return $reply;
+                return [
+                    'reply' => $reply,
+                    'recommended_service_id' => $recommendedServiceId,
+                ];
             }, 1);
 
-            return response()->json([
-                'reply' => $reply,
-            ]);
+            return response()->json($result);
         } catch (Throwable $exception) {
             Log::error('Customer AI request failed.', [
                 'user_id' => $user->getKey(),
