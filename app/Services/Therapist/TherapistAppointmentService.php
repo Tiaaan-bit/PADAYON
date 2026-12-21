@@ -63,6 +63,18 @@ class TherapistAppointmentService
         }
 
         /*
+|--------------------------------------------------------------------------
+| All appointments and customers
+|--------------------------------------------------------------------------
+*/
+
+        $isAllAppointmentsQuestion = (bool) preg_match('/\b(all appointments|all my appointments|my all appointments|' . 'all bookings|all my bookings|my bookings|all customers|' . 'all my customers|my customers|all clients|my clients|' . 'every appointment|every booking|appointment history|' . 'booking history|appointment list|list all appointments|' . 'show all appointments|show my appointments|' . 'how many appointments do i have|how many customers do i have)\b/u', $question);
+
+        if ($isAllAppointmentsQuestion) {
+            return $this->getAllAppointmentsContext($therapist);
+        }
+
+        /*
         |--------------------------------------------------------------------------
         | Monthly appointments
         |--------------------------------------------------------------------------
@@ -121,6 +133,16 @@ class TherapistAppointmentService
             return $this->getAppointmentsByStatus($therapist, $status);
         }
 
+
+        if (preg_match(
+            '/\b(who is my customer|who is my next customer|' .
+                'who is my next client|who am i seeing next|' .
+                'my next customer|my next client)\b/u',
+            $question
+        )) {
+            return $this->getNextAppointmentContext($therapist);
+        }
+
         /*
         |--------------------------------------------------------------------------
         | Next appointment
@@ -163,7 +185,7 @@ class TherapistAppointmentService
         |--------------------------------------------------------------------------
         */
 
-        if (preg_match('/\b(this week|weekly|week schedule|schedule this week|' . 'rest of the week|remaining days this week|next week|' . 'last week|appointments.*this week|appointments.*next week|' . 'appointments.*last week|schedule.*next week|' . 'schedule.*last week)\b/u', $question)) {
+        if (preg_match('/\b(this week|weekly|week schedule|schedule this week|' . 'rest of the week|remaining days this week|next week|' . 'next next week|week after next|in two weeks|' . 'last week|appointments.*this week|appointments.*next week|' . 'appointments.*last week|schedule.*next week|' . 'schedule.*last week)\b/u', $question)) {
             $range = $this->extractDateRange($question);
 
             if ($range !== null) {
@@ -192,6 +214,19 @@ class TherapistAppointmentService
         }
 
         return null;
+    }
+
+    public function getAllAppointmentsContext(Therapists $therapist): array
+    {
+        $records = $this->baseQuery($therapist)->orderByDesc('appointment_date')->orderByDesc('appointment_time')->get()->map(fn(UsersAppointments $appointment) => $this->formatAppointment($appointment))->all();
+
+        return array_merge(
+            [
+                'query' => 'all_appointments',
+                'timezone' => self::TIMEZONE,
+            ],
+            $this->summarizeAppointments($records),
+        );
     }
 
     /*
@@ -518,6 +553,13 @@ class TherapistAppointmentService
 
             return $this->dateRange($start, $end, 'last_week');
         }
+        if (preg_match('/\b(next next week|week after next|in two weeks)\b/u', $question)) {
+            $start = $now->copy()->addWeeks(2)->startOfWeek(Carbon::MONDAY);
+
+            $end = $start->copy()->endOfWeek(Carbon::SUNDAY);
+
+            return $this->dateRange($start, $end, 'week_after_next');
+        }
 
         if (preg_match('/\b(next week)\b/u', $question)) {
             $start = $now->copy()->addWeek()->startOfWeek(Carbon::MONDAY);
@@ -723,6 +765,27 @@ class TherapistAppointmentService
             'sa hapon' => 'in the afternoon',
             'sa gabi' => 'in the evening',
             'mamaya' => 'later today',
+
+            // Appointment questions.
+            'ano ang schedule ko' => 'what is my schedule',
+            'ano ang mga appointment ko' => 'what are my appointments',
+            'ano ang appointment ko' => 'what is my appointment',
+            'sino ang mga customer ko' => 'who are my customers',
+            'sino sino ang customer ko' => 'who are my customers',
+            'sino ang kliyente ko' => 'who is my customer',
+            'sino ang susunod kong customer' => 'who is my next customer',
+            'ilan ang appointment ko' => 'how many appointments do i have',
+            'ilan ang appointments ko' => 'how many appointments do i have',
+            'ilan ang customer ko' => 'how many customers do i have',
+            'lahat ng appointment ko' => 'all my appointments',
+            'lahat ng bookings ko' => 'all my bookings',
+
+            // Date periods.
+            'sa susunod na susunod na linggo' => 'week after next',
+            'pagkatapos ng susunod na linggo' => 'week after next',
+            'ngayong buwan' => 'this month',
+            'ngayong linggo' => 'this week',
+            'susunod na linggo' => 'next week',
         ];
 
         // Replace longer phrases before shorter expressions.
@@ -776,6 +839,8 @@ class TherapistAppointmentService
     {
         $statuses = [];
 
+        $customers = [];
+
         foreach ($records as $record) {
             $status = $this->normalizeStatus($record['status'] ?? 'unknown');
 
@@ -784,13 +849,27 @@ class TherapistAppointmentService
             }
 
             $statuses[$status] = ($statuses[$status] ?? 0) + 1;
+
+            $customer = $record['customer'] ?? null;
+
+            if ($customer && $customer !== 'Guest customer') {
+                $customers[$customer] = $customer;
+            }
         }
 
         return [
             'total_appointments' => count($records),
+
+            'total_customers' => count($customers),
+
+            'customers' => array_values($customers),
+
             'status_counts' => $statuses,
+
             'confirmed_appointments' => $statuses['confirmed'] ?? 0,
+
             'pending_appointments' => $statuses['pending'] ?? 0,
+
             'appointments' => $records,
         ];
     }
@@ -864,6 +943,7 @@ class TherapistAppointmentService
     {
         return $this->baseQuery($therapist)
             ->whereBetween('appointment_date', [$startDate, $endDate])
+            ->whereNotIn('status', self::EXCLUDED_STATUSES)
             ->orderBy('appointment_date')
             ->orderBy('appointment_time')
             ->get()
