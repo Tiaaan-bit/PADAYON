@@ -305,6 +305,11 @@
             let messages = [];
             let busy = false;
             let listening = false;
+            let recognition = null;
+            let messages = [];
+            let busy = false;
+            let listening = false;
+            let pendingTranscript = '';
             let greeted = false;
             let silenceTimer = null;
             let silenceReminderActive = false;
@@ -749,13 +754,15 @@
 
                 const instance = new SpeechRecognition();
 
-                instance.lang = 'en-PH';
+                // Match the working customer Aira configuration.
+                instance.lang = 'fil-PH';
                 instance.continuous = false;
                 instance.interimResults = false;
                 instance.maxAlternatives = 1;
 
                 instance.onstart = () => {
                     listening = true;
+                    pendingTranscript = '';
                     silenceReminderActive = false;
 
                     setButton('LISTENING...', '👂');
@@ -763,81 +770,89 @@
 
                     clearTimeout(silenceTimer);
 
-                    silenceTimer = setTimeout(async () => {
+                    silenceTimer = setTimeout(() => {
                         if (!listening || busy) return;
 
                         silenceReminderActive = true;
-                        listening = false;
-
-                        clearTimeout(silenceTimer);
 
                         try {
-                            recognition?.stop();
+                            instance.stop();
                         } catch (error) {
-                            // Recognition may already have stopped.
+                            console.error('Recognition stop error:', error);
                         }
 
-                        await speak(
-                            'I cannot hear you speaking. Tap the button when you are ready to try again.'
-                        );
-
-                        setButton('TAP TO TALK');
-                        setStatus(
-                            'Ready for your next question. Tap the big button to talk.'
-                        );
                     }, 7000);
                 };
 
                 instance.onresult = event => {
-                    clearTimeout(silenceTimer);
-
                     const transcript =
                         event.results?.[0]?.[0]?.transcript?.trim();
 
-                    listening = false;
+                    if (transcript) {
+                        pendingTranscript = transcript;
 
-                    if (!transcript) {
-                        setStatus(
-                            'I did not catch that. Tap the button and try again.'
-                        );
-                        setButton('TAP TO TALK');
-                        return;
+                        console.log('Therapist speech recognized:', transcript);
                     }
-
-                    sendMessage(transcript);
                 };
 
-                instance.onerror = async event => {
+                instance.onerror = event => {
                     clearTimeout(silenceTimer);
+
                     listening = false;
 
                     setButton('TAP TO TALK');
 
-                    // Prevent a duplicate reminder after the silence timer.
                     if (silenceReminderActive) {
                         return;
                     }
 
+                    console.error('Therapist speech recognition error:', {
+                        error: event.error,
+                        language: instance.lang,
+                        online: navigator.onLine,
+                        secureContext: window.isSecureContext
+                    });
+
                     const errors = {
                         'no-speech': 'I did not hear you. Please tap the button and try again.',
-                        'not-allowed': 'Microphone permission is blocked. Please enable microphone access in your browser.',
+                        'not-allowed': 'Microphone permission is blocked. Please enable microphone access.',
                         'service-not-allowed': 'Speech recognition is blocked by the browser.',
                         'audio-capture': 'I cannot find a working microphone.',
-                        'network': 'Voice recognition needs a working network connection.'
+                        'network': 'Voice recognition service is unavailable. Please try again.',
+                        'aborted': 'Voice recognition was stopped.'
                     };
 
                     const message = errors[event.error] ||
-                        'I could not hear you clearly. Please try again.';
+                        'I could not recognize your voice. Please try again.';
 
                     setStatus(message);
-                    await speak(message);
                 };
 
                 instance.onend = () => {
-                    listening = false;
                     clearTimeout(silenceTimer);
 
-                    if (!busy && !window.speechSynthesis?.speaking) {
+                    listening = false;
+
+                    const transcript = pendingTranscript.trim();
+                    pendingTranscript = '';
+
+                    if (transcript && !busy) {
+                        setStatus('I heard: ' + transcript);
+                        sendMessage(transcript);
+                        return;
+                    }
+
+                    if (silenceReminderActive) {
+                        silenceReminderActive = false;
+
+                        speak(
+                            'I cannot hear you speaking. Tap the button when you are ready to try again.'
+                        );
+
+                        return;
+                    }
+
+                    if (!busy) {
                         setButton('TAP TO TALK');
                     }
                 };
@@ -850,7 +865,7 @@
 
                 if (!SpeechRecognition) {
                     await speak(
-                        'Voice recognition is not available on this browser. Please try a supported browser with microphone access enabled.'
+                        'Voice recognition is not available on this browser. Please try a supported browser.'
                     );
                     return;
                 }
@@ -865,14 +880,17 @@
                     }
 
                     recognition.start();
+
                 } catch (error) {
+                    console.error('Unable to start speech recognition:', error);
+
                     setStatus(
-                        'I could not start the microphone. Please wait a moment and tap again.'
+                        'I could not start the microphone. Please wait a moment and try again.'
                     );
+
                     setButton('TAP TO TALK');
                 }
             }
-
             // --------------------------------------------------
             // SEND QUESTION TO LARAVEL / GROQ
             // --------------------------------------------------

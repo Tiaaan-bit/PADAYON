@@ -219,11 +219,12 @@
                                 <td class="px-6 py-4 border-b-2 border-[#849753]">
 
                                     <div class="text-sm font-medium text-gray-700">
-                                        {{ $log->created_at?->format('M d, Y') ?? 'N/A' }}
+                                        {{ $log->created_at?->copy()->timezone('Asia/Manila')->format('M d, Y') ?? 'N/A' }}
                                     </div>
 
                                     <div class="mt-1 text-xs text-gray-400">
-                                        {{ $log->created_at?->format('h:i A') ?? '' }}
+                                        {{ $log->created_at?->copy()->timezone('Asia/Manila')->format('h:i A') ?? '' }}
+                                        <span class="ml-1 text-[10px] text-gray-400"></span>
                                     </div>
 
                                 </td>

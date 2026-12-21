@@ -40,6 +40,7 @@
                                 </label>
 
                                 <input type="text" name="name" value="{{ old('name', $user->name) }}"
+                                    oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')"
                                     class="w-full rounded-xl border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
 
                                 @error('name')
@@ -74,6 +75,13 @@
                                 </label>
 
                                 <input type="text" name="phone" value="{{ old('phone', $user->phone) }}"
+                                    oninput="
+    this.value = this.value.replace(/\D/g, '').slice(0, 11);
+    if (this.value.length > 0 && !this.value.startsWith('09')) {
+        this.value = '09' + this.value.replace(/^0?9?/, '');
+        this.value = this.value.slice(0, 11);
+    }
+"
                                     class="w-full rounded-xl border-gray-300 focus:border-[#849753] focus:ring-[#849753]">
 
                                 @error('phone')

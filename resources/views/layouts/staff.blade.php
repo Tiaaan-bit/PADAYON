@@ -11,11 +11,8 @@
         @yield('title', 'Padayon Massage Center - Dashboard')
     </title>
 
-    <link rel="icon" type="image/png"
-        href="{{ !empty($websiteSettings?->logo_path)
-            ? asset('storage/' . $websiteSettings->logo_path)
-            : asset('build/assets/images/logo.png') }}">
-
+    <link rel="icon" type="image/webp"
+        href="{{ asset('storage/' . $websiteSettings->logo_path) }}?v={{ $websiteSettings->updated_at->timestamp }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     @stack('styles')
