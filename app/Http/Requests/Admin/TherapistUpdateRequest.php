@@ -21,7 +21,7 @@ class TherapistUpdateRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
 
-            'email' => ['required', 'email', 'max:255', Rule::unique('therapists', 'email')->ignore($therapist->id)],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('therapists', 'email')->ignore($therapist->id)],
 
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
 

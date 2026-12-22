@@ -162,7 +162,7 @@
                             <thead>
                                 <tr class="bg-gray-50 text-left">
 
-                                    @foreach (['ID', 'Customer', 'Service Details', 'Add-on Details', 'Condition', 'Therapist', 'Appointment Time', 'Status', 'Archived Information', 'Action'] as $heading)
+                                    @foreach (['ID', 'Customer', 'Service Details', 'Payment Details', 'Condition', 'Therapist', 'Appointment Time', 'Status', 'Archived Information', 'Action'] as $heading)
                                         <th
                                             class="whitespace-nowrap border-b-2 border-[#849753] px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
                                             {{ $heading }}
@@ -217,15 +217,6 @@
                                                     {{ $appointment->level?->value ?? ($appointment->level ?? 'N/A') }}
                                                 </p>
 
-                                            </div>
-
-                                        </td>
-
-                                        {{-- ADD-ON --}}
-                                        <td class="border-b-2 border-[#849753] px-5 py-4 text-gray-600">
-
-                                            <div class="space-y-1">
-
                                                 <p class="font-semibold text-gray-800">
                                                     {{ $appointment->addOn?->name ?? 'None' }}
                                                 </p>
@@ -235,6 +226,31 @@
                                                 </p>
 
                                             </div>
+
+                                        </td>
+
+                                        {{-- Payment Details --}}
+                                        <td class="border-b-2 border-[#849753] px-5 py-4">
+
+                                            <p class="whitespace-nowrap font-semibold text-gray-800">
+                                                {{ match ($appointment->payment_method) {
+                                                    'branch' => 'Pay at Counter',
+                                                    'gcash' => 'GCash',
+                                                    default => 'N/A',
+                                                } }}
+                                            </p>
+
+                                            <p class="text-xs text-gray-400">
+                                                {{ match ($appointment->payment_type) {
+                                                    'full' => 'Full Payment',
+                                                    'downpayment' => 'Downpayment',
+                                                    default => 'N/A',
+                                                } }}
+                                            </p>
+
+                                            <p class="text-xs text-gray-400">
+                                                Paid: {{ $appointment->amount_paid ?? 'N/A' }}
+                                            </p>
 
                                         </td>
 
@@ -339,11 +355,6 @@
 
                                                 <p class="whitespace-nowrap text-xs text-gray-500">
                                                     {{ $appointment->archived_at?->timezone('Asia/Manila')->format('h:i A') ?? '' }}
-                                                </p>
-
-                                                <p class="mt-1 text-xs text-gray-400">
-                                                    By:
-                                                    {{ $appointment->archiver?->name ?? 'Admin account unavailable' }}
                                                 </p>
 
                                             </div>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Therapist;
 
 use App\Http\Controllers\Controller;
 use App\Models\Therapists;
+use App\Services\Therapist\ElevenLabsService;
 use App\Services\Therapist\TherapistAiService;
 use App\Services\Therapist\TherapistAppointmentService;
 use Illuminate\Http\JsonResponse;
@@ -12,7 +13,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Throwable;
-use App\Services\Therapist\ElevenLabsService;
 
 class TherapistAiController extends Controller
 {
@@ -25,6 +25,9 @@ class TherapistAiController extends Controller
         return view('therapist.ai.index', compact('therapist'));
     }
 
+    /**
+     * Process therapist appointment questions.
+     */
     public function chat(Request $request, TherapistAiService $ai, TherapistAppointmentService $appointments): JsonResponse
     {
         /** @var Therapists|null $therapist */
@@ -42,7 +45,7 @@ class TherapistAiController extends Controller
         $validated = $request->validate([
             'messages' => ['required', 'array', 'min:1', 'max:10'],
             'messages.*.role' => ['required', 'in:user,assistant'],
-            'messages.*.content' => ['required', 'string', 'max:2000'],
+            'messages.*.content' => ['required', 'string', 'max:1000'],
         ]);
 
         $messages = collect($validated['messages'])
@@ -55,7 +58,7 @@ class TherapistAiController extends Controller
             ->values()
             ->all();
 
-        // Reject empty messages, including whitespace-only messages.
+        // Reject empty messages.
         foreach ($messages as $message) {
             if ($message['content'] === '') {
                 return response()->json(
@@ -67,7 +70,7 @@ class TherapistAiController extends Controller
             }
         }
 
-        // The most recent message must be the therapist's question.
+        // The latest message must be from the therapist.
         $lastMessage = $messages[array_key_last($messages)];
 
         if ($lastMessage['role'] !== 'user') {
@@ -80,7 +83,14 @@ class TherapistAiController extends Controller
         }
 
         try {
-            $appointmentContext = $appointments->contextForConversation($therapist, $messages);
+            // Always classify using the latest question.
+            $latestQuestion = $lastMessage['content'];
+
+            // Retrieve only the authenticated therapist's appointments.
+            $appointmentContext = $appointments->contextForQuestion($therapist, $latestQuestion);
+
+            // Out-of-scope questions are handled by TherapistAiService
+            // without sending a request to Groq.
             $answer = $ai->reply($messages, $appointmentContext);
 
             return response()->json([
@@ -102,7 +112,10 @@ class TherapistAiController extends Controller
         }
     }
 
-    public function speak(Request $request, ElevenLabsService $elevenLabs)
+    /**
+     * Generate ElevenLabs speech.
+     */
+    public function speak(Request $request, ElevenLabsService $elevenLabs): JsonResponse|\Illuminate\Http\Response
     {
         $therapist = Auth::guard('therapist')->user();
 

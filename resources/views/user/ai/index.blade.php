@@ -28,7 +28,7 @@
 
                         <img id="aira-character" src="{{ asset('images/aira/idel1.gif') }}"
                             data-idle="{{ asset('images/aira/idel1.gif') }}"
-                            data-typing="{{ asset('images/aira/looking.gif') }}"
+                            data-typing="{{ asset('images/aira/idel1.gif') }}"
                             data-listening="{{ asset('images/aira/listening1.gif') }}"
                             data-talking="{{ asset('images/aira/talking1.gif') }}" alt="Aira, your Padayon AI assistant"
                             class="h-full w-full object-contain drop-shadow-md">
@@ -205,6 +205,10 @@
     <script>
         (() => {
             function initializeAira() {
+
+                const elevenLabsEnabled = @json((bool) config('services.elevenlabs.enabled', false));
+
+                let currentUtterance = null;
                 const messages = document.getElementById('aira-messages');
 
                 if (!messages || messages.dataset.initialized === 'true') {
@@ -565,11 +569,88 @@
                 }
 
 
-                async function speak(text) {
-                    if (!voiceRepliesEnabled || !text?.trim()) {
-                        return;
-                    }
 
+                async function speakWithBrowser(text) {
+                    return new Promise((resolve) => {
+                        if (!('speechSynthesis' in window)) {
+                            voiceInstructions.textContent =
+                                'Your browser does not support spoken responses.';
+
+                            setState('idle');
+                            resolve(false);
+                            return;
+                        }
+
+                        window.speechSynthesis.cancel();
+
+                        const utterance = new SpeechSynthesisUtterance(text);
+
+                        const voices = window.speechSynthesis.getVoices();
+
+                        const preferredVoice =
+                            voices.find(voice =>
+                                /^en-PH$/i.test(voice.lang)
+                            ) ||
+                            voices.find(voice =>
+                                /^fil-PH$/i.test(voice.lang)
+                            ) ||
+                            voices.find(voice =>
+                                /^en-/i.test(voice.lang) &&
+                                /female|zira|samantha|aria|jenny/i.test(voice.name)
+                            ) ||
+                            voices.find(voice =>
+                                /^en-/i.test(voice.lang)
+                            );
+
+                        if (preferredVoice) {
+                            utterance.voice = preferredVoice;
+                            utterance.lang = preferredVoice.lang;
+                        } else {
+                            utterance.lang = 'en-PH';
+                        }
+
+                        utterance.rate = 1;
+                        utterance.pitch = 1.1;
+                        utterance.volume = 1;
+
+                        currentUtterance = utterance;
+
+                        utterance.onstart = () => {
+                            setState('talking');
+                            voiceInstructions.textContent = 'Aira is speaking...';
+                        };
+
+                        utterance.onend = () => {
+                            if (currentUtterance === utterance) {
+                                currentUtterance = null;
+                                setState('idle');
+
+                                voiceInstructions.textContent =
+                                    'Aira has finished speaking. You can continue your consultation.';
+                            }
+
+                            resolve(true);
+                        };
+
+                        utterance.onerror = (event) => {
+                            if (currentUtterance === utterance) {
+                                currentUtterance = null;
+                                setState('idle');
+
+                                voiceInstructions.textContent =
+                                    'Unable to play Aira voice. Please read the chat response.';
+                            }
+
+                            console.error('Browser speech error:', event.error);
+                            resolve(false);
+                        };
+
+                        window.speechSynthesis.speak(utterance);
+                    });
+                }
+
+
+                async function speakWithElevenLabs(text) {
                     stopAudio();
 
                     audioGenerating = true;
@@ -577,7 +658,8 @@
                     const controller = new AbortController();
                     audioRequestController = controller;
 
-                    voiceInstructions.textContent = 'Aira is preparing your voice response...';
+                    voiceInstructions.textContent =
+                        'Aira is preparing your ElevenLabs voice response...';
 
                     try {
                         const response = await fetch(
@@ -590,7 +672,7 @@
                                     'X-CSRF-TOKEN': @json(csrf_token())
                                 },
                                 body: JSON.stringify({
-                                    text: text
+                                    text
                                 }),
                                 signal: controller.signal
                             }
@@ -603,7 +685,7 @@
                                 const data = await response.json();
                                 errorMessage = data.message || errorMessage;
                             } catch (error) {
-                                // Keep the default error message.
+                                // Keep default error.
                             }
 
                             throw new Error(errorMessage);
@@ -616,7 +698,7 @@
                         }
 
                         if (audioRequestController !== controller) {
-                            return;
+                            return false;
                         }
 
                         currentAudioUrl = URL.createObjectURL(blob);
@@ -640,7 +722,7 @@
                             setState('idle');
 
                             voiceInstructions.textContent =
-                                'Unable to play Aira voice. You can still read the response.';
+                                'Unable to play Aira voice. Please read the chat response.';
                         };
 
                         await currentAudio.play();
@@ -651,22 +733,40 @@
                             audioRequestController = null;
                         }
 
+                        return true;
+
                     } catch (error) {
                         if (error.name === 'AbortError') {
-                            return;
+                            return false;
                         }
 
-                        console.error('Aira ElevenLabs error:', error);
+                        console.error('ElevenLabs error:', error);
 
                         stopAudio();
-                        setState('idle');
 
+                        // Automatically fall back to the original browser voice.
                         voiceInstructions.textContent =
-                            'Aira voice is temporarily unavailable. Please read the chat response.';
+                            'ElevenLabs is unavailable. Using Aira original voice instead.';
 
-                        // Do not throw. The chat response has already been received.
+                        return await speakWithBrowser(text);
                     }
                 }
+
+
+                async function speak(text) {
+                    if (!voiceRepliesEnabled || !text?.trim()) {
+                        return;
+                    }
+
+                    stopAudio();
+
+                    if (elevenLabsEnabled) {
+                        return await speakWithElevenLabs(text.trim());
+                    }
+
+                    return await speakWithBrowser(text.trim());
+                }
+
 
 
 

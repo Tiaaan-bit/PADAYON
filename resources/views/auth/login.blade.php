@@ -9,8 +9,8 @@
 
         <a href="{{ route('home.showHomePage') }}"
             class="inline-flex items-center gap-2 text-sm font-medium text-[#849753] hover:underline mb-6">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
-                stroke="currentColor" stroke-width="2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
 
@@ -82,22 +82,10 @@
         @endif
 
 
-        @if (session('error'))
+        @if ($errors->has('login_identifier'))
             <div
-                class="mb-5 px-4 py-3
-                bg-red-50
-                border border-red-200
-                text-red-700
-                text-sm
-                rounded-lg
-                flex items-center gap-2">
-
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path d="M6 18L18 6M6 6l12 12" />
-                </svg>
-
-                {{ session('error') }}
-
+                class="mb-5 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg flex items-center gap-2">
+                {{ $errors->first('login_identifier') }}
             </div>
         @endif
 
@@ -131,40 +119,20 @@
             @csrf
 
 
-            {{-- Email --}}
+
+            {{-- Email Address / Therapist ID --}}
 
             <div>
 
-                <label for="email"
-                    class="block
-                    text-xs
-                    font-semibold
-                    text-gray-600
-                    uppercase
-                    tracking-wide
-                    mb-1.5">
-                    Email Address
+                <label for="login_identifier"
+                    class="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">
+                    Email Address or Therapist ID
                 </label>
 
-                <input type="email" id="email" name="email" value="{{ old('email') }}"
-                    placeholder="you@example.com" autocomplete="email" required autofocus
-                    class="w-full
-                    px-4 py-2.5
-                    rounded-lg
-                    border
-                    text-sm
-                    text-gray-800
-                    outline-none
-                    transition
-                    focus:ring-2
-                    focus:ring-[#849753]
-                    focus:border-[#849753]
-                    focus:bg-white
-                    @error('email')
-                        border-red-400
-                        bg-red-50
-                    @else
-                    @enderror">
+                <input type="text" id="login_identifier" name="login_identifier"
+                    value="{{ old('login_identifier', old('email')) }}" placeholder="Enter your email"
+                    autocomplete="username" required autofocus
+                    class="w-full px-4 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-800 outline-none transition focus:ring-2 focus:ring-[#849753] focus:border-[#849753]">
 
             </div>
 
@@ -184,8 +152,8 @@
                     Password
                 </label>
 
-                <input type="password" id="password" name="password" placeholder="••••••••"
-                    autocomplete="current-password" required
+                <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password"
+                    required
                     class="w-full
                     px-4 py-2.5
                     pr-12
@@ -341,8 +309,8 @@
                     rounded-full
                     bg-red-100">
 
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-600" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M12 9v4m0 4h.01M10.29 3.86l-7.43 12.85A2 2 0 004.59 20h14.82a1.99 1.99 0 001.73-2.99L13.71 3.86a1.99 1.99 0 00-3.42 0z" />
                     </svg>
@@ -428,11 +396,11 @@
 @endsection
 
 
-    {{-- ================================================================ --}}
-    {{-- PASSWORD TOGGLE SCRIPT --}}
-    {{-- ================================================================ --}}
+{{-- ================================================================ --}}
+{{-- PASSWORD TOGGLE SCRIPT --}}
+{{-- ================================================================ --}}
 
-    @push('scripts')
+@push('scripts')
     <script>
         const password = document.getElementById('password');
         const togglePassword = document.getElementById('togglePassword');
@@ -745,4 +713,4 @@
 
 
 
-    @endpush
+@endpush

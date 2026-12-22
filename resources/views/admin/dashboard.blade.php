@@ -262,7 +262,7 @@
                             Today's Appointments
                         </h2>
 
-                        <a href="{{ route('staff.transactions') }}"
+                        <a href="{{ route('admin.appointments') }}"
                             class="text-xs font-semibold text-[#718343] hover:underline">
                             View all
                         </a>

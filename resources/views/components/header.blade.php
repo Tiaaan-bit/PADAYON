@@ -52,7 +52,7 @@
         {{-- DESKTOP LOGIN --}}
         <a href="{{ route('login') }}"
             class="hidden h-11 w-40 items-center justify-center rounded-full bg-[#849753] text-sm font-medium text-white transition-all hover:opacity-90 active:scale-95 md:flex">
-            Get Started
+            {{ \App\Models\HomepageSection::where('section_key', 'introduction')->value('button_text') ?? 'Get Started' }}
         </a>
 
         {{-- MOBILE MENU BUTTON --}}
@@ -106,7 +106,7 @@
                 <li class="mt-2 border-t border-white/20 pt-4">
                     <a href="{{ route('login') }}"
                         class="block rounded-full bg-[#849753] px-6 py-3 text-center font-semibold text-white transition hover:bg-[#5a3f2d]">
-                        Login
+                        {{ \App\Models\HomepageSection::where('section_key', 'introduction')->value('button_text') ?? 'Get Started' }}
                     </a>
                 </li>
 

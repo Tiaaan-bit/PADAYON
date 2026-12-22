@@ -16,7 +16,6 @@ class LoginController extends Controller
     /**
      * Show login form.
      */
-
     public function showForm()
     {
         // Therapist
@@ -49,60 +48,43 @@ class LoginController extends Controller
     /**
      * Handle login.
      */
-
     public function login(LoginRequest $request)
     {
         $credentials = $request->validated();
 
-        $email = $credentials['email'];
+        $identifier = trim($credentials['login_identifier']);
         $password = $credentials['password'];
         $remember = $request->boolean('remember');
 
         /*
-    |--------------------------------------------------------------------------
-    | STEP 1: CHECK ARCHIVED CUSTOMER
-    |--------------------------------------------------------------------------
-    */
+        |--------------------------------------------------------------------------
+        | STEP 1: IDENTIFY ACCOUNT TYPE
+        |--------------------------------------------------------------------------
+        */
 
-        $archivedUser = User::onlyTrashed()->where('email', $email)->where('role', UserRole::USER->value)->first();
-
-        if ($archivedUser && Hash::check($password, $archivedUser->password)) {
-            return back()
-                ->withErrors([
-                    'email' => 'Your account is currently archived. Please contact Padayon Massage Center for assistance in restoring your account.',
-                ])
-                ->onlyInput('email');
-        }
+        $isTherapist = ctype_digit($identifier) && Therapists::whereKey($identifier)->exists();
 
         /*
-    |--------------------------------------------------------------------------
-    | STEP 2: IDENTIFY ACCOUNT TYPE
-    |--------------------------------------------------------------------------
-    */
-
-        $isTherapist = Therapists::where('email', $email)->exists();
-
-        /*
-    |--------------------------------------------------------------------------
-    | STEP 3: THERAPIST LOGIN
-    |--------------------------------------------------------------------------
-    */
+        |--------------------------------------------------------------------------
+        | STEP 2: THERAPIST LOGIN USING ID
+        |--------------------------------------------------------------------------
+        */
 
         if ($isTherapist) {
             if (
                 !Auth::guard('therapist')->attempt(
                     [
-                        'email' => $email,
+                        'id' => $identifier,
                         'password' => $password,
                     ],
-                    true,
+                    $remember,
                 )
             ) {
                 return back()
                     ->withErrors([
-                        'email' => 'Invalid email or password.',
+                        'login_identifier' => 'Invalid Therapist ID or password.',
                     ])
-                    ->onlyInput('email');
+                    ->onlyInput('login_identifier');
             }
 
             $request->session()->regenerate();
@@ -117,15 +99,31 @@ class LoginController extends Controller
         }
 
         /*
-    |--------------------------------------------------------------------------
-    | STEP 4: USER / ADMIN / STAFF LOGIN
-    |--------------------------------------------------------------------------
-    */
+        |--------------------------------------------------------------------------
+        | STEP 3: CHECK ARCHIVED CUSTOMER
+        |--------------------------------------------------------------------------
+        */
+
+        $archivedUser = User::onlyTrashed()->where('email', $identifier)->where('role', UserRole::USER->value)->first();
+
+        if ($archivedUser && Hash::check($password, $archivedUser->password)) {
+            return back()
+                ->withErrors([
+                    'login_identifier' => 'Your account is currently archived. Please contact Padayon Massage Center for assistance in restoring your account.',
+                ])
+                ->onlyInput('login_identifier');
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | STEP 4: USER / ADMIN / STAFF LOGIN USING EMAIL
+        |--------------------------------------------------------------------------
+        */
 
         if (
             !Auth::guard('web')->attempt(
                 [
-                    'email' => $email,
+                    'email' => $identifier,
                     'password' => $password,
                 ],
                 $remember,
@@ -133,20 +131,32 @@ class LoginController extends Controller
         ) {
             return back()
                 ->withErrors([
-                    'email' => 'Invalid email or password.',
+                    'login_identifier' => 'Invalid email or password.',
                 ])
-                ->onlyInput('email');
+                ->onlyInput('login_identifier');
         }
 
         $request->session()->regenerate();
 
         $user = Auth::guard('web')->user();
 
+        /*
+        |--------------------------------------------------------------------------
+        | STEP 5: ADMIN LOGIN
+        |--------------------------------------------------------------------------
+        */
+
         if ($user->isAdmin()) {
             $user->markOnline();
 
             return redirect()->route('admin.dashboard');
         }
+
+        /*
+        |--------------------------------------------------------------------------
+        | STEP 6: STAFF LOGIN
+        |--------------------------------------------------------------------------
+        */
 
         if ($user->isStaff()) {
             $user->markOnline();
@@ -155,10 +165,10 @@ class LoginController extends Controller
         }
 
         /*
-    |--------------------------------------------------------------------------
-    | STEP 5: CUSTOMER EMAIL VERIFICATION
-    |--------------------------------------------------------------------------
-    */
+        |--------------------------------------------------------------------------
+        | STEP 7: CUSTOMER EMAIL VERIFICATION
+        |--------------------------------------------------------------------------
+        */
 
         if (!$user->hasVerifiedEmail()) {
             if (!$user->email_verification_code || !$user->email_verification_code_expires_at || now()->greaterThan($user->email_verification_code_expires_at)) {
@@ -169,19 +179,19 @@ class LoginController extends Controller
         }
 
         /*
-    |--------------------------------------------------------------------------
-    | STEP 6: CUSTOMER ACCOUNT STATUS
-    |--------------------------------------------------------------------------
-    */
+        |--------------------------------------------------------------------------
+        | STEP 8: CUSTOMER ACCOUNT STATUS
+        |--------------------------------------------------------------------------
+        */
 
         if (!$user->isActive()) {
             Auth::guard('web')->logout();
 
             return back()
                 ->withErrors([
-                    'email' => 'Your account is currently inactive. Please contact the administrator.',
+                    'login_identifier' => 'Your account is currently inactive. Please contact the administrator.',
                 ])
-                ->onlyInput('email');
+                ->onlyInput('login_identifier');
         }
 
         $user->markOnline();
@@ -192,14 +202,13 @@ class LoginController extends Controller
     /**
      * Logout.
      */
-
     public function logout(Request $request)
     {
         /*
-    |--------------------------------------------------------------------------
-    | WEB USER / ADMIN / STAFF
-    |--------------------------------------------------------------------------
-    */
+        |--------------------------------------------------------------------------
+        | WEB USER / ADMIN / STAFF
+        |--------------------------------------------------------------------------
+        */
 
         if (Auth::guard('web')->check()) {
             $user = Auth::guard('web')->user();
@@ -212,10 +221,10 @@ class LoginController extends Controller
         }
 
         /*
-    |--------------------------------------------------------------------------
-    | THERAPIST
-    |--------------------------------------------------------------------------
-    */
+        |--------------------------------------------------------------------------
+        | THERAPIST
+        |--------------------------------------------------------------------------
+        */
 
         if (Auth::guard('therapist')->check()) {
             $therapist = Auth::guard('therapist')->user();
@@ -228,10 +237,10 @@ class LoginController extends Controller
         }
 
         /*
-    |--------------------------------------------------------------------------
-    | DESTROY CURRENT SESSION
-    |--------------------------------------------------------------------------
-    */
+        |--------------------------------------------------------------------------
+        | DESTROY CURRENT SESSION
+        |--------------------------------------------------------------------------
+        */
 
         $request->session()->invalidate();
 

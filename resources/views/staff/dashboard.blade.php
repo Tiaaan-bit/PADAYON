@@ -183,7 +183,7 @@
                                 {{ $displayedAppointments->count() }} Appointments
                             </span>
 
-                            <a href="{{ route('staff.transactions') }}"
+                            <a href="{{ route('staff.appointments') }}"
                                 class="text-sm font-semibold text-[#718343] hover:underline">
                                 View all
                             </a>

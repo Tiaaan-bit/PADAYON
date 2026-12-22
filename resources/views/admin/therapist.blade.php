@@ -492,6 +492,11 @@
 
                                                 </h4>
 
+                                                <p class="text-lg text-gray-800 font-medium mt-1">
+                                                    Therapist ID: #{{ $therapist->id }}
+                                                </p>
+
+
                                                 <p class="text-sm text-[#849753] font-medium">
 
                                                     {{ $therapist->specialty }}
@@ -661,7 +666,7 @@
 
                             {{-- Name + Email --}}
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-1 gap-4">
 
 
                                 <div>
@@ -680,19 +685,7 @@
                                 </div>
 
 
-                                <div>
 
-                                    <label class="mb-2 block text-sm font-medium text-gray-700">
-
-                                        Email
-
-                                    </label>
-
-                                    <input type="email" name="email" value="{{ old('email') }}"
-                                        placeholder="e.g. jane@example.com" required
-                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm outline-none focus:ring-4 focus:ring-[#849753]/20">
-
-                                </div>
 
                             </div>
 
@@ -1104,7 +1097,7 @@
 
                                 <h3 class="text-lg font-semibold text-gray-800">
 
-                                    Modify Therapist
+                                    Update Therapist
 
                                 </h3>
 
@@ -1177,7 +1170,7 @@
 
                             {{-- Name + Email --}}
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-1 gap-4">
 
 
                                 <div>
@@ -1194,19 +1187,6 @@
 
                                 </div>
 
-
-                                <div>
-
-                                    <label class="mb-2 block text-sm font-medium text-gray-700">
-
-                                        Email
-
-                                    </label>
-
-                                    <input type="email" name="email" x-model="email" required
-                                        class="w-full rounded-xl border border-[#849753] bg-white px-4 py-3 text-sm outline-none focus:ring-4 focus:ring-[#849753]/20">
-
-                                </div>
 
                             </div>
 
@@ -1642,20 +1622,20 @@
 
                                                         <path
                                                             d="M9.049 2.927c.3-.921
-                                                                                                                                                                                                                                                                                                                                                                                            1.603-.921 1.902 0l1.07
-                                                                                                                                                                                                                                                                                                                                                                                            3.292a1 1 0 00.95.69h3.462
-                                                                                                                                                                                                                                                                                                                                                                                            c.969 0 1.371 1.24.588
-                                                                                                                                                                                                                                                                                                                                                                                            1.81l-2.8 2.034a1 1 0
-                                                                                                                                                                                                                                                                                                                                                                                            00-.364 1.118l1.07 3.292
-                                                                                                                                                                                                                                                                                                                                                                                            c.3.921-.755 1.688-1.538
-                                                                                                                                                                                                                                                                                                                                                                                            1.118l-2.8-2.034a1 1
-                                                                                                                                                                                                                                                                                                                                                                                            0 00-1.176 0l-2.8 2.034
-                                                                                                                                                                                                                                                                                                                                                                                            c-.783.57-1.838-.197-1.538
-                                                                                                                                                                                                                                                                                                                                                                                            -1.118l1.07-3.292a1 1
-                                                                                                                                                                                                                                                                                                                                                                                            0 00-.364-1.118L2.98
-                                                                                                                                                                                                                                                                                                                                                                                            8.72c-.783-.57-.38-1.81.588
-                                                                                                                                                                                                                                                                                                                                                                                            -1.81H7.03a1 1 0 00.95-.69
-                                                                                                                                                                                                                                                                                                                                                                                            l1.07-3.292z" />
+                                                                                                                                                                                                                                                                                                                                                                                                                            1.603-.921 1.902 0l1.07
+                                                                                                                                                                                                                                                                                                                                                                                                                            3.292a1 1 0 00.95.69h3.462
+                                                                                                                                                                                                                                                                                                                                                                                                                            c.969 0 1.371 1.24.588
+                                                                                                                                                                                                                                                                                                                                                                                                                            1.81l-2.8 2.034a1 1 0
+                                                                                                                                                                                                                                                                                                                                                                                                                            00-.364 1.118l1.07 3.292
+                                                                                                                                                                                                                                                                                                                                                                                                                            c.3.921-.755 1.688-1.538
+                                                                                                                                                                                                                                                                                                                                                                                                                            1.118l-2.8-2.034a1 1
+                                                                                                                                                                                                                                                                                                                                                                                                                            0 00-1.176 0l-2.8 2.034
+                                                                                                                                                                                                                                                                                                                                                                                                                            c-.783.57-1.838-.197-1.538
+                                                                                                                                                                                                                                                                                                                                                                                                                            -1.118l1.07-3.292a1 1
+                                                                                                                                                                                                                                                                                                                                                                                                                            0 00-.364-1.118L2.98
+                                                                                                                                                                                                                                                                                                                                                                                                                            8.72c-.783-.57-.38-1.81.588
+                                                                                                                                                                                                                                                                                                                                                                                                                            -1.81H7.03a1 1 0 00.95-.69
+                                                                                                                                                                                                                                                                                                                                                                                                                            l1.07-3.292z" />
 
                                                     </svg>
 
