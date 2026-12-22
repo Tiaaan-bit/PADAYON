@@ -1242,7 +1242,7 @@ class UserAppointmentController extends Controller
                 |--------------------------------------------------------------------------
                 */
 
-                'paymongo_checkout_expires_at' => $this->manilaNow()->addMinutes(30),
+                'paymongo_checkout_expires_at' => $this->manilaNow()->addMinutes(5),
 
                 'payment_status' => 'pending',
             ]);
@@ -1509,7 +1509,7 @@ class UserAppointmentController extends Controller
 
                 'paymongo_payment_id' => null,
 
-                'paymongo_checkout_expires_at' => $this->manilaNow()->addMinutes(30),
+                'paymongo_checkout_expires_at' => $this->manilaNow()->addMinutes(5),
 
                 'payment_status' => 'pending',
 

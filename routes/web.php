@@ -51,7 +51,7 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('appointments:send-reminders')->everyMinute()->timezone('Asia/Manila')->withoutOverlapping();
 
-Schedule::command('appointments:expire-pending-payments')->everyMinute();
+Schedule::command('appointments:expire-pending-payments')->everyMinute()->timezone('Asia/Manila')->withoutOverlapping();
 
 Route::view('/privacy-policy', 'policies.privacy-policy')->name('privacy-policy');
 
